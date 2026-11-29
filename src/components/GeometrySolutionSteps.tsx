@@ -1,17 +1,16 @@
 import { DECIMAL, equationToLatex, operationToLatex, type GeometryTask } from '../math'
 import Tex from './Tex'
 
-type CalculationTask = Extract<GeometryTask, { kind: 'area' | 'perimeter' | 'reverse' }>
-
 /**
- * Worked solution of a geometry task: one line per step with its
+ * Worked solution of a geometry task (also a drawing task: its steps give the
+ * point and the lengths read from the grid): one line per step with its
  * explanation; the last line is the result with its unit. For a Rückwärts
  * task the substituted formula is solved line by line in school notation
  * (the operation next to the line it applies to, numbers with a decimal
  * comma), ending with the length and its unit instead of a solution set. Used
  * for the worked examples and for the model solution in the practice area.
  */
-export default function GeometrySolutionSteps({ task }: { task: CalculationTask }) {
+export default function GeometrySolutionSteps({ task }: { task: GeometryTask }) {
   if (task.kind !== 'reverse') {
     const last = task.steps.length - 1
     return (
