@@ -1557,6 +1557,13 @@ p .tex {
   stroke-dasharray: 8 6;
 }
 
+/* The learner's own wrong foot in the model solution: dashed in the danger colour like their own figure. */
+.grid-attempt-line {
+  stroke: var(--danger);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
 .shape-height-line {
   stroke: var(--pink);
   stroke-width: 2;

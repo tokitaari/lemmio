@@ -2,21 +2,25 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefOb
 import {
   DECIMAL,
   equationToLatex,
+  generateGeometrySeries,
   withUnit,
   type GeometrySubtopicId,
+  type GeometryTask,
   type Rng,
   type TaskFigure,
   type Unit,
 } from '../math'
+import { sameGridPoint, type GridPoint } from '../plane'
+import { givenVertices, isDrawingTask, placement, startPoint, toGridPoint, type DrawingTask } from '../practice/geometryDrawing'
 import {
   createGeometrySession,
   currentGeometryTask,
-  generateCalculationSeries,
   geometryPhase,
   nextGeometryTask,
   revealGeometrySolution,
   submitCalculation,
   submitGeometryLine,
+  submitGeometryPoint,
   submitGeometryUnit,
   submitSubstitution,
   type CalculationTask,
@@ -31,6 +35,7 @@ import EquationEntry, { type EquationField, type EquationFields } from './Equati
 import EquationFeedbackMessage from './EquationFeedbackMessage'
 import { fieldToFocus } from './equationFocus'
 import EquationWork from './EquationWork'
+import GeometryGrid from './GeometryGrid'
 import GeometrySolutionSteps from './GeometrySolutionSteps'
 import { calculationKeys, substitutionKeys } from './geometryKeys'
 import InputEcho from './InputEcho'
@@ -52,32 +57,44 @@ const EMPTY_FIELDS: EquationFields = { operation: '', equation: '', set: '' }
 
 const UNITS: readonly Unit[] = ['cm', 'cm²']
 
+const NAMES = ['A', 'B', 'C', 'D'] as const
+
+/** Practice tasks that are answered with the text entry (the calculation chain, or the first line of Rückwärts). */
+type TextTask = Exclude<GeometryTask, { kind: 'complete-shape' | 'draw-area' }>
+
 /**
- * Practice area of a geometry subtopic (without drawing tasks). Area and
+ * Practice area of a geometry subtopic. A drawing task is answered by setting
+ * one point in the grid (tap, drag or keyboard); for a height task the area
+ * calculation follows once the foot is right. Area and
  * perimeter are written as one chain (`A = g · h : 2 = 6 · 4 : 2 = 12`) with
  * the unit chosen below. A Rückwärts task is filled in first
  * (`12 = 6 · h : 2`), then solved line by line as in the practice of
  * equations until the length stands alone, then the unit is chosen.
  */
 export default function GeometryPractice({ topic, rng = Math.random }: GeometryPracticeProps) {
-  const [session, setSession] = useState(() => createGeometrySession(generateCalculationSeries(topic, rng)))
+  const [session, setSession] = useState(() => createGeometrySession(generateGeometrySeries(topic, rng)))
   const [text, setText] = useState('')
   const [fields, setFields] = useState(EMPTY_FIELDS)
   const [unit, setUnit] = useState<Unit | null>(null)
+  const [placed, setPlaced] = useState<GridPoint | null>(null)
   const { progress, saveFailed, record, reset } = useSubtopicProgress(topic)
 
   const ids = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const unitRef = useRef<HTMLInputElement>(null)
+  const placeRef = useRef<HTMLButtonElement>(null)
+  const planeRef = useRef<HTMLDivElement>(null)
   const operationRef = useRef<HTMLInputElement>(null)
   const equationRef = useRef<HTMLInputElement>(null)
   const solutionRef = useRef<HTMLHeadingElement>(null)
   const summaryRef = useRef<HTMLHeadingElement>(null)
   // Set by handlers that start a new task; the effect below moves the focus once it is rendered.
   const focusStart = useRef(false)
+  const focusPoint = useRef<string | null>(null)
 
   const task = currentGeometryTask(session)
   const phase = geometryPhase(session)
+  const textTask: TextTask | null = task && task.kind !== 'complete-shape' && task.kind !== 'draw-area' ? task : null
   const finished = isTaskFinished(session)
   const over = isSeriesOver(session)
 
@@ -87,13 +104,22 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
     const feedback = session.feedback
     if (isTaskFinished(session) || (!start && feedback === null)) return
     const current = geometryPhase(session)
-    if (feedback?.kind === 'missing-unit' || current === 'unit') unitRef.current?.focus()
+    if (current === 'point') placeRef.current?.focus()
+    else if (feedback?.kind === 'missing-unit' || current === 'unit') unitRef.current?.focus()
     else if (current === 'lines') {
       const field = feedback?.kind === 'equation' ? fieldToFocus(feedback.feedback) : 'operation'
       if (field === 'equation') equationRef.current?.focus()
       else operationRef.current?.focus()
     } else inputRef.current?.focus()
   }, [session])
+
+  // After "Punkt setzen" the new point gets the focus, so the arrow keys move it right away.
+  useEffect(() => {
+    const name = focusPoint.current
+    focusPoint.current = null
+    if (!name) return
+    planeRef.current?.querySelector<SVGGElement>(`[role="slider"][aria-label="Punkt ${name}"]`)?.focus()
+  }, [placed])
 
   // Screen readers and small screens land on the model solution right after the task is finished.
   useEffect(() => {
@@ -114,6 +140,7 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
     setText('')
     setFields(EMPTY_FIELDS)
     setUnit(null)
+    setPlaced(null)
   }
 
   const onSubmitText = (e: FormEvent) => {
@@ -129,6 +156,25 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
     apply(next)
   }
 
+  const onSubmitPoint = (e: FormEvent) => {
+    e.preventDefault()
+    apply(submitGeometryPoint(session, placed))
+  }
+
+  /** A tap sets (or moves) the point; F is projected onto the line AB; the given vertices are not tapped. */
+  const onTap = (tap: GridPoint) => {
+    if (!task || !isDrawingTask(task) || phase !== 'point' || finished) return
+    const at = placement(task, tap)
+    if (givenVertices(task).some((v) => sameGridPoint(toGridPoint(v), at))) return
+    setPlaced(at)
+  }
+
+  const onSetPoint = () => {
+    if (!task || !isDrawingTask(task)) return
+    focusPoint.current = task.wanted
+    setPlaced(startPoint(task))
+  }
+
   const onSubmitUnit = (e: FormEvent) => {
     e.preventDefault()
     apply(submitGeometryUnit(session, unit))
@@ -138,7 +184,7 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
 
   const startSeries = () => {
     focusStart.current = true
-    setSession(createGeometrySession(generateCalculationSeries(topic, rng)))
+    setSession(createGeometrySession(generateGeometrySeries(topic, rng)))
     clearEntry()
   }
 
@@ -175,9 +221,11 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
             Aufgabe {session.index + 1} von {session.tasks.length}
           </p>
           <p className="example-instruction">{task.instruction}</p>
-          <div className="example-figure">
-            <ShapeFigure figure={task.figure} label="Figur zur Aufgabe" />
-          </div>
+          {!isDrawingTask(task) && (
+            <div className="example-figure">
+              <ShapeFigure figure={task.figure} label="Figur zur Aufgabe" />
+            </div>
+          )}
 
           {work && session.equation && <EquationWork task={work} lines={session.equation.lines} />}
 
@@ -185,10 +233,59 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
             {session.feedback && <FeedbackMessage feedback={session.feedback} task={task} />}
           </div>
 
-          {!finished && (phase === 'calculation' || phase === 'substitution') && (
+          {!finished && phase === 'point' && isDrawingTask(task) && (
+            <form onSubmit={onSubmitPoint} noValidate className="geometry-entry">
+              <div ref={planeRef} className="example-plane">
+                <GeometryGrid
+                  task={task}
+                  placed={placed}
+                  mode="entry"
+                  label={gridLabel(task)}
+                  onPlace={onTap}
+                  onChange={setPlaced}
+                />
+              </div>
+              <p className="practice-hint">{pointHint(task, placed !== null)}</p>
+              <div className="practice-actions">
+                <button
+                  ref={placeRef}
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={placed !== null}
+                  onClick={onSetPoint}
+                >
+                  Punkt setzen
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={placed === null}
+                  onClick={() => setPlaced(null)}
+                >
+                  Punkt entfernen
+                </button>
+              </div>
+              <div className="practice-actions">
+                <button type="submit" className="btn btn-primary">
+                  Prüfen
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={onReveal}>
+                  Lösung anzeigen
+                </button>
+              </div>
+            </form>
+          )}
+
+          {!finished && phase === 'calculation' && task.kind === 'draw-height' && session.foot && (
+            <div className="example-plane">
+              <GeometryGrid task={task} placed={session.foot} mode="entry" editable={false} label={gridLabel(task)} />
+            </div>
+          )}
+
+          {!finished && textTask && (phase === 'calculation' || phase === 'substitution') && (
             <TextEntry
               id={`${ids}-text`}
-              task={task}
+              task={textTask}
               phase={phase}
               value={text}
               onChange={setText}
@@ -244,7 +341,11 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
               <h3 id={`${ids}-musterloesung`} ref={solutionRef} tabIndex={-1}>
                 Musterlösung
               </h3>
-              <SolutionFigure task={task} />
+              {isDrawingTask(task) ? (
+                <SolutionGrid task={task} feedback={session.feedback} />
+              ) : (
+                <SolutionFigure task={task} />
+              )}
               <GeometrySolutionSteps task={task} />
               <button type="button" className="btn btn-primary" onClick={onNext}>
                 {session.index + 1 < session.tasks.length ? 'Nächste Aufgabe' : 'Ergebnis ansehen'}
@@ -260,6 +361,20 @@ export default function GeometryPractice({ topic, rng = Math.random }: GeometryP
 /** The figure with every length given, so a Rückwärts task shows the length found ("h = 4 cm" instead of "h = ?"). */
 function solvedFigure(figure: TaskFigure): TaskFigure {
   return { ...figure, labels: figure.labels.map((label) => ({ ...label, given: true })) }
+}
+
+/** The grid of a drawing task: the solution, and the learner's own wrong foot or figure dashed in red. */
+function SolutionGrid({ task, feedback }: { task: DrawingTask; feedback: GeometryFeedback | null }) {
+  const attempt = feedback?.kind === 'foot-wrong' || feedback?.kind === 'drawing-wrong' ? feedback.placed : null
+  return (
+    <figure className="example-plane">
+      <GeometryGrid task={task} placed={attempt} mode="solution" label="Gitter zur Musterlösung" />
+      <figcaption className="area-caption">
+        {task.kind === 'draw-area' ? 'Eine mögliche Lösung. ' : ''}
+        {attempt ? 'Lösung gefüllt, deine Eingabe gestrichelt in Rot.' : 'Lösung in der Figur.'}
+      </figcaption>
+    </figure>
+  )
 }
 
 function SolutionFigure({ task }: { task: CalculationTask }) {
@@ -308,7 +423,7 @@ function UnitChoice({ name, legend, unit, onUnit, unitRef }: UnitChoiceProps) {
 
 interface TextEntryProps {
   id: string
-  task: CalculationTask
+  task: TextTask
   phase: Extract<GeometryPhase, 'calculation' | 'substitution'>
   value: string
   onChange: (value: string) => void
@@ -340,9 +455,11 @@ function TextEntry({
   const hint =
     task.kind === 'reverse'
       ? `Formel: ${task.steps[0]?.text ?? ''}. Setze den Flächeninhalt und die bekannten Längen ein; ${task.unknown} bleibt stehen.`
-      : task.kind === 'area'
-        ? 'Schreibe die Rechnung als Kette: Formel, eingesetzt, Ergebnis, z. B. A = g · h = 6 · 4 = 24. Halbe Zahlen mit Komma, z. B. 6,5. Ob cm oder cm², wählst du darunter.'
-        : 'Schreibe die Rechnung als Kette: Formel, eingesetzt, Ergebnis, z. B. u = 2 · (a + b) = 2 · (5 + 3) = 16. Halbe Zahlen mit Komma, z. B. 6,5. Ob cm oder cm², wählst du darunter.'
+      : task.kind === 'draw-height'
+        ? 'Lies die Längen im Gitter ab (1 Kästchen = 1 cm). Schreibe die Rechnung als Kette: Formel, eingesetzt, Ergebnis. Halbe Zahlen mit Komma, z. B. 6,5. Ob cm oder cm², wählst du darunter.'
+        : task.kind === 'area'
+          ? 'Schreibe die Rechnung als Kette: Formel, eingesetzt, Ergebnis, z. B. A = g · h = 6 · 4 = 24. Halbe Zahlen mit Komma, z. B. 6,5. Ob cm oder cm², wählst du darunter.'
+          : 'Schreibe die Rechnung als Kette: Formel, eingesetzt, Ergebnis, z. B. u = 2 · (a + b) = 2 · (5 + 3) = 16. Halbe Zahlen mit Komma, z. B. 6,5. Ob cm oder cm², wählst du darunter.'
   return (
     <form onSubmit={onSubmit} noValidate className="geometry-entry">
       <label htmlFor={id} className="practice-label">
@@ -382,9 +499,85 @@ function FormMessage({ hint, echo }: { hint: string; echo?: { input: string; sta
   )
 }
 
-function FeedbackMessage({ feedback, task }: { feedback: GeometryFeedback; task: CalculationTask }) {
+function gridLabel(task: DrawingTask): string {
+  if (task.kind === 'draw-height') return `Gitter: Höhe von ${NAMES[task.top] ?? 'C'} auf die Gerade AB einzeichnen`
+  if (task.kind === 'complete-shape') return `Gitter: ${task.wanted} ergänzen`
+  return `Gitter: ${task.wanted} so setzen, dass die Fläche stimmt`
+}
+
+function pointHint(task: DrawingTask, set: boolean): string {
+  const keyboard = 'Mit der Tastatur: „Punkt setzen“, dann die Pfeiltasten.'
+  if (task.kind === 'draw-height') {
+    return set
+      ? `Ziehe ${task.wanted} auf der Geraden AB, bis die Höhe senkrecht auf AB steht.`
+      : `Tippe auf die Gerade AB, um ${task.wanted} zu setzen; ${task.wanted} bleibt auf dieser Geraden. ${keyboard}`
+  }
+  return set
+    ? `Ziehe ${task.wanted} an die richtige Stelle oder tippe auf ein anderes Kästchen. ${keyboard}`
+    : `Tippe ins Gitter, um ${task.wanted} zu setzen. ${keyboard}`
+}
+
+const SHAPE_NOT: Readonly<Record<GeometryTask['shape'], string>> = {
+  triangle: 'kein Dreieck',
+  parallelogram: 'kein Parallelogramm',
+  rhombus: 'keine Raute',
+  trapezoid: 'kein Trapez',
+}
+
+function FeedbackMessage({ feedback, task }: { feedback: GeometryFeedback; task: GeometryTask }) {
   const unknown = task.kind === 'reverse' ? task.unknown : 'x'
+  const wanted = isDrawingTask(task) ? task.wanted : 'P'
+  const footOk = task.kind === 'draw-height' ? <Chip ok>Fußpunkt ok</Chip> : null
   switch (feedback.kind) {
+    case 'missing-point':
+      return <p className="feedback feedback-form">Setze zuerst den Punkt {wanted} im Gitter.</p>
+    case 'foot-correct':
+      return (
+        <div className="feedback feedback-correct">
+          <p>✓ {wanted} ist der Fußpunkt der Höhe. Berechne jetzt den Flächeninhalt.</p>
+          <div className="chips">{footOk}</div>
+        </div>
+      )
+    case 'foot-wrong':
+      return (
+        <div className="feedback feedback-wrong">
+          <p>✗ Leider falsch. {wanted} ist nicht der Fußpunkt der Höhe.</p>
+          <div className="chips">
+            {okChip(feedback.onLine, `${wanted} auf der Geraden AB`)}
+            {okChip(feedback.perpendicular, 'Höhe senkrecht')}
+          </div>
+          <p>
+            {feedback.onLine
+              ? 'Die Höhe muss senkrecht auf der Geraden AB stehen, wie die Seiten eines Kästchens.'
+              : `${wanted} muss auf der Geraden AB liegen, auch auf ihrer Verlängerung.`}
+          </p>
+        </div>
+      )
+    case 'drawing-correct':
+      return (
+        <div className="feedback feedback-correct">
+          <p>✓ Richtig!</p>
+          <div className="chips">
+            <Chip ok>Figur ok</Chip>
+            {task.kind === 'draw-area' && <Chip ok>Fläche ok</Chip>}
+          </div>
+        </div>
+      )
+    case 'drawing-wrong':
+      return (
+        <div className="feedback feedback-wrong">
+          <p>✗ Leider falsch.</p>
+          <div className="chips">
+            {okChip(feedback.shape, 'Figur')}
+            {task.kind === 'draw-area' && okChip(feedback.area, 'Fläche')}
+          </div>
+          <p>
+            {!feedback.shape
+              ? `Mit ${wanted} entsteht ${SHAPE_NOT[task.shape]}.`
+              : 'Die Figur hat nicht den geforderten Flächeninhalt.'}
+          </p>
+        </div>
+      )
     case 'calculation-invalid':
       return <Unreadable what="Die Rechnung" error={feedback.error} input={feedback.input} />
     case 'substitution-invalid':
@@ -405,6 +598,7 @@ function FeedbackMessage({ feedback, task }: { feedback: GeometryFeedback; task:
         <div className="feedback feedback-wrong">
           <p>✗ Leider falsch.</p>
           <div className="chips">
+            {footOk}
             {okChip(feedback.result, 'Ergebnis')}
             {okChip(feedback.unit, 'Einheit')}
           </div>
@@ -477,6 +671,7 @@ function FeedbackMessage({ feedback, task }: { feedback: GeometryFeedback; task:
         <div className="feedback feedback-correct">
           <p>✓ Richtig!</p>
           <div className="chips">
+            {footOk}
             <Chip ok>Rechnung ok</Chip>
             <Chip ok>Einheit ok</Chip>
           </div>

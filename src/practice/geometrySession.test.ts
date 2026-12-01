@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildAreaTask,
+  buildCompleteShapeTask,
+  buildDrawAreaTask,
+  buildDrawHeightTask,
   buildPerimeterTask,
   buildReverseTask,
   createRng,
   DECIMAL,
   equationToText,
   GEOMETRY_SUBTOPIC_IDS,
+  generateGeometrySeries,
   operationToText,
   type GeometryTask,
 } from '../math'
 import {
   createGeometrySession,
   currentGeometryTask,
-  generateCalculationSeries,
   geometryPhase,
   isCalculationTask,
   isSolvedLine,
@@ -21,11 +24,13 @@ import {
   revealGeometrySolution,
   submitCalculation,
   submitGeometryLine,
+  submitGeometryPoint,
   submitGeometryUnit,
   submitSubstitution,
   type CalculationTask,
   type GeometrySession,
 } from './geometrySession'
+import { isDrawingTask } from './geometryDrawing'
 import { isSeriesOver, isTaskFinished } from './session'
 
 function calc(task: GeometryTask): CalculationTask {
@@ -39,7 +44,7 @@ const reverse = calc(buildReverseTask('triangle', { g: 6, h: 4 }, 'h'))
 /** h = 7,5: dividing 30 = 4·h by 4 gives h = 15/2 first. */
 const halfReverse = calc(buildReverseTask('parallelogram', { g: 4, h: 7.5 }, 'h'))
 
-const single = (task: CalculationTask) => createGeometrySession([task])
+const single = (task: GeometryTask) => createGeometrySession([task])
 
 /** Enters every line of the model solution of a Rückwärts task. */
 function solveLines(session: GeometrySession): GeometrySession {
@@ -53,10 +58,10 @@ function solveLines(session: GeometrySession): GeometrySession {
 }
 
 describe('series', () => {
-  it.each(GEOMETRY_SUBTOPIC_IDS)('%s has ten calculations and no drawing task', (topic) => {
-    const tasks = generateCalculationSeries(topic, createRng(3))
+  it.each(GEOMETRY_SUBTOPIC_IDS)('%s has ten different tasks, with drawing tasks and a Rückwärts task', (topic) => {
+    const tasks = generateGeometrySeries(topic, createRng(3))
     expect(tasks).toHaveLength(10)
-    expect(tasks.every((t) => ['area', 'perimeter', 'reverse'].includes(t.kind))).toBe(true)
+    expect(tasks.some(isDrawingTask)).toBe(true)
     expect(tasks.some((t) => t.kind === 'reverse')).toBe(true)
     expect(new Set(tasks.map((t) => t.key)).size).toBe(10)
   })
@@ -188,6 +193,96 @@ describe('Rückwärts', () => {
     const unit = submitGeometryUnit(solveLines(submitSubstitution(single(reverse), '12 = 6 · h : 2')), 'cm²')
     expect(unit.outcomes).toEqual(['wrong'])
     expect(unit.feedback).toEqual({ kind: 'unit-wrong' })
+  })
+})
+
+function ofKind<K extends GeometryTask['kind']>(task: GeometryTask, kind: K): Extract<GeometryTask, { kind: K }> {
+  if (task.kind !== kind) throw new Error(`not a ${kind} task: ${task.kind}`)
+  return task as Extract<GeometryTask, { kind: K }>
+}
+
+describe('drawing: height', () => {
+  const height = ofKind(buildDrawHeightTask('triangle', [[1, 2], [7, 2], [3, 6]], 2), 'draw-height')
+
+  it('starts with the point, asks for it and keeps the attempt', () => {
+    const session = single(height)
+    expect(geometryPhase(session)).toBe('point')
+    const missing = submitGeometryPoint(session, null)
+    expect(missing.feedback).toEqual({ kind: 'missing-point' })
+    expect(missing.outcomes).toEqual([])
+    expect(submitCalculation(session, height.calculation.answer, 'cm²')).toBe(session)
+  })
+
+  it('locks the right foot and goes on with the calculation', () => {
+    const afterFoot = submitGeometryPoint(single(height), { x: 3, y: 2 })
+    expect(afterFoot.outcomes).toEqual([])
+    expect(afterFoot.foot).toEqual({ x: 3, y: 2 })
+    expect(afterFoot.feedback).toEqual({ kind: 'foot-correct' })
+    expect(geometryPhase(afterFoot)).toBe('calculation')
+    expect(submitGeometryPoint(afterFoot, { x: 4, y: 2 })).toBe(afterFoot)
+    const done = submitCalculation(afterFoot, height.calculation.answer, 'cm²')
+    expect(done.outcomes).toEqual(['correct'])
+    expect(done.feedback).toEqual({ kind: 'correct' })
+  })
+
+  it('also accepts the foot outside the base', () => {
+    const obtuse = ofKind(buildDrawHeightTask('triangle', [[3, 2], [7, 2], [1, 5]], 2), 'draw-height')
+    expect(submitGeometryPoint(single(obtuse), { x: 1, y: 2 }).feedback).toEqual({ kind: 'foot-correct' })
+  })
+
+  it('ends the task wrong on a wrong foot and tells what is right about it', () => {
+    const session = submitGeometryPoint(single(height), { x: 4, y: 2 })
+    expect(session.outcomes).toEqual(['wrong'])
+    expect(session.foot).toBeNull()
+    expect(session.feedback).toEqual({ kind: 'foot-wrong', placed: { x: 4, y: 2 }, onLine: true, perpendicular: false })
+    expect(submitGeometryPoint(single(height), { x: 3, y: 3 }).feedback).toMatchObject({ onLine: false, perpendicular: true })
+  })
+
+  it('ends the task wrong on a wrong calculation after the right foot, and forgets the foot on moving on', () => {
+    const afterFoot = submitGeometryPoint(createGeometrySession([height, triangle]), { x: 3, y: 2 })
+    const wrong = submitCalculation(afterFoot, 'A = g · h = 6 · 4 = 24', 'cm²')
+    expect(wrong.outcomes).toEqual(['wrong'])
+    const next = nextGeometryTask(wrong)
+    expect(next.foot).toBeNull()
+    expect(geometryPhase(next)).toBe('calculation')
+  })
+
+  it('lets the learner give up before and after the foot', () => {
+    expect(revealGeometrySolution(single(height)).outcomes).toEqual(['wrong'])
+    const afterFoot = submitGeometryPoint(single(height), { x: 3, y: 2 })
+    expect(revealGeometrySolution(afterFoot).feedback).toEqual({ kind: 'revealed' })
+  })
+})
+
+describe('drawing: figures', () => {
+  const parallelogram = ofKind(buildCompleteShapeTask('parallelogram', [[1, 1], [5, 1], [6, 3], [2, 3]]), 'complete-shape')
+  const areaTask = ofKind(buildDrawAreaTask('triangle', [[1, 1], [7, 1], [3, 4]]), 'draw-area')
+
+  it('finishes a completed figure right or wrong with one check', () => {
+    const right = submitGeometryPoint(single(parallelogram), { x: 2, y: 3 })
+    expect(right.outcomes).toEqual(['correct'])
+    expect(right.feedback).toEqual({ kind: 'drawing-correct' })
+    const wrong = submitGeometryPoint(single(parallelogram), { x: 3, y: 3 })
+    expect(wrong.outcomes).toEqual(['wrong'])
+    expect(wrong.feedback).toEqual({ kind: 'drawing-wrong', placed: { x: 3, y: 3 }, shape: false, area: false })
+  })
+
+  it('accepts every point that gives the area, and tells the area from the shape', () => {
+    expect(submitGeometryPoint(single(areaTask), { x: 10, y: 4 }).outcomes).toEqual(['correct'])
+    expect(submitGeometryPoint(single(areaTask), { x: 3, y: 5 }).feedback).toMatchObject({
+      kind: 'drawing-wrong',
+      shape: true,
+      area: false,
+    })
+  })
+
+  it('has no calculation and no other phase', () => {
+    const session = single(areaTask)
+    expect(geometryPhase(session)).toBe('point')
+    expect(submitCalculation(session, 'A = 9', 'cm²')).toBe(session)
+    const done = submitGeometryPoint(session, { x: 3, y: 4 })
+    expect(submitGeometryPoint(done, { x: 3, y: 5 })).toBe(done)
+    expect(isSeriesOver(nextGeometryTask(done))).toBe(true)
   })
 })
 

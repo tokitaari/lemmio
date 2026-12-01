@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createRng, DECIMAL, equationToText, operationToText } from '../math'
-import { generateCalculationSeries, type CalculationTask } from '../practice/geometrySession'
+import { checkDrawing, createRng, DECIMAL, equationToText, generateGeometrySeries, operationToText, type GeometryTask } from '../math'
+import { isDrawingTask, toGridPoint, toPoint } from '../practice/geometryDrawing'
 import { STORAGE_KEY } from '../practice/progress'
 import GeometryPractice from './GeometryPractice'
 
@@ -15,15 +15,62 @@ beforeEach(() => {
   localStorage.clear()
 })
 
-function setup() {
-  const tasks = generateCalculationSeries(TOPIC, createRng(SEED))
+/** "x = 2, y = −3" → { x: 2, y: -3 } */
+function position(slider: HTMLElement) {
+  const match = /x = (−?\d+), y = (−?\d+)/.exec(slider.getAttribute('aria-valuetext') ?? '')
+  if (!match) throw new Error('No position')
+  const n = (s: string) => Number(s.replace('−', '-'))
+  return { x: n(match[1]!), y: n(match[2]!) }
+}
+
+/** The first seed whose series has a task of the kind among its first tasks (the drawing tasks depend on the seed). */
+function seedWith(kind: GeometryTask['kind']): number {
+  for (let seed = 1; seed < 200; seed++) {
+    if (generateGeometrySeries(TOPIC, createRng(seed)).some((t) => t.kind === kind)) return seed
+  }
+  throw new Error(`no series with a ${kind} task`)
+}
+
+function setup(seed = SEED) {
+  const tasks = generateGeometrySeries(TOPIC, createRng(seed))
   const user = userEvent.setup()
-  render(<GeometryPractice topic={TOPIC} rng={createRng(SEED)} />)
+  render(<GeometryPractice topic={TOPIC} rng={createRng(seed)} />)
   const write = (label: string, text: string) => fireEvent.change(screen.getByLabelText(label), { target: { value: text } })
   const status = () => within(screen.getByRole('status'))
   const check = () => user.click(screen.getByRole('button', { name: 'Prüfen' }))
 
-  const answerRight = async (task: CalculationTask) => {
+  const slider = (name: string) => screen.getByRole('slider', { name: `Punkt ${name}` })
+
+  /** Moves a point with the arrow keys; it must have the focus. */
+  const moveTo = async (name: string, target: { x: number; y: number }) => {
+    const at = position(slider(name))
+    const keys = [
+      ...Array<string>(Math.abs(target.x - at.x)).fill(target.x > at.x ? '{ArrowRight}' : '{ArrowLeft}'),
+      ...Array<string>(Math.abs(target.y - at.y)).fill(target.y > at.y ? '{ArrowUp}' : '{ArrowDown}'),
+    ]
+    if (keys.length) await user.keyboard(keys.join(''))
+    expect(position(slider(name))).toEqual(target)
+  }
+
+  /** Sets the point of a drawing task with the keyboard only. */
+  const setPoint = async (name: string, target: { x: number; y: number }) => {
+    await user.click(screen.getByRole('button', { name: 'Punkt setzen' }))
+    expect(slider(name)).toHaveFocus()
+    await moveTo(name, target)
+  }
+
+  const answerRight = async (task: GeometryTask) => {
+    if (isDrawingTask(task)) {
+      const solution = task.kind === 'draw-height' ? task.foot : task.solution[task.solution.length - 1]
+      if (!solution) throw new Error('no solution')
+      await setPoint(task.wanted, toGridPoint(solution))
+      await check()
+      if (task.kind !== 'draw-height') return
+      write('Deine Rechnung', task.calculation.answer)
+      await user.click(screen.getByRole('radio', { name: task.calculation.unit }))
+      await check()
+      return
+    }
     if (task.kind !== 'reverse') {
       write('Deine Rechnung', task.calculation.answer)
       await user.click(screen.getByRole('radio', { name: task.calculation.unit }))
@@ -44,7 +91,14 @@ function setup() {
   const next = async (index: number) => {
     await user.click(screen.getByRole('button', { name: index + 1 < tasks.length ? 'Nächste Aufgabe' : 'Ergebnis ansehen' }))
   }
-  return { tasks, user, write, status, check, answerRight, next }
+  /** Finishes the tasks before `index` with the model answers. */
+  const skipTo = async (index: number) => {
+    for (let i = 0; i < index; i++) {
+      await answerRight(tasks[i]!)
+      await next(i)
+    }
+  }
+  return { tasks, user, write, status, check, answerRight, next, skipTo, slider, setPoint }
 }
 
 describe('GeometryPractice', () => {
@@ -63,7 +117,7 @@ describe('GeometryPractice', () => {
   it('asks for the unit, keeps the chain and moves the focus to the unit choice', async () => {
     const s = setup()
     const task = s.tasks[0]!
-    if (task.kind === 'reverse') throw new Error('unexpected')
+    if (task.kind !== 'area' && task.kind !== 'perimeter') throw new Error('unexpected')
     s.write('Deine Rechnung', task.calculation.answer)
     await s.check()
     expect(s.status().getByText(/Wähle noch die Einheit/)).toBeInTheDocument()
@@ -74,7 +128,7 @@ describe('GeometryPractice', () => {
   it('finishes a wrong unit as wrong and shows the model solution', async () => {
     const s = setup()
     const task = s.tasks[0]!
-    if (task.kind === 'reverse') throw new Error('unexpected')
+    if (task.kind !== 'area' && task.kind !== 'perimeter') throw new Error('unexpected')
     s.write('Deine Rechnung', task.calculation.answer)
     await s.user.click(screen.getByRole('radio', { name: 'cm' }))
     await s.check()
@@ -97,10 +151,7 @@ describe('GeometryPractice', () => {
     async () => {
       const s = setup()
       const index = s.tasks.findIndex((t) => t.kind === 'reverse')
-      for (let i = 0; i < index; i++) {
-        await s.answerRight(s.tasks[i]!)
-        await s.next(i)
-      }
+      await s.skipTo(index)
       const task = s.tasks[index]!
       if (task.kind !== 'reverse') throw new Error('no Rückwärts task')
       expect(screen.getByRole('img', { name: new RegExp(`^Figur zur Aufgabe\\..* ${task.unknown} gesucht`) })).toBeInTheDocument()
@@ -121,6 +172,95 @@ describe('GeometryPractice', () => {
       await s.user.click(screen.getByRole('radio', { name: 'cm' }))
       await s.check()
       expect(s.status().getByText('✓ Richtig!')).toBeInTheDocument()
+    },
+    SERIES_TIMEOUT,
+  )
+
+  it(
+    'asks for the point and moves the focus to "Punkt setzen"',
+    async () => {
+      const s = setup(seedWith('draw-height'))
+      const index = s.tasks.findIndex(isDrawingTask)
+      await s.skipTo(index)
+      expect(screen.getByRole('group', { name: /^Gitter:/ })).toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: /^Figur zur Aufgabe/ })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Punkt setzen' })).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Punkt entfernen' })).toBeDisabled()
+      await s.check()
+      expect(s.status().getByText(/Setze zuerst den Punkt/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Punkt setzen' })).toHaveFocus()
+      expect(screen.queryByRole('heading', { name: 'Musterlösung' })).not.toBeInTheDocument()
+    },
+    SERIES_TIMEOUT,
+  )
+
+  it(
+    'locks the right foot, then asks for the area calculation',
+    async () => {
+      const s = setup(seedWith('draw-height'))
+      const index = s.tasks.findIndex((t) => t.kind === 'draw-height')
+      await s.skipTo(index)
+      const task = s.tasks[index]!
+      if (task.kind !== 'draw-height') throw new Error('no height task')
+      await s.setPoint(task.wanted, toGridPoint(task.foot))
+      await s.check()
+      expect(s.status().getByText(/ist der Fußpunkt der Höhe/)).toBeInTheDocument()
+      expect(screen.getByLabelText('Deine Rechnung')).toHaveFocus()
+      expect(screen.queryByRole('button', { name: 'Punkt setzen' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('slider', { name: `Punkt ${task.wanted}` })).not.toBeInTheDocument()
+      s.write('Deine Rechnung', task.calculation.answer)
+      await s.user.click(screen.getByRole('radio', { name: task.calculation.unit }))
+      await s.check()
+      expect(s.status().getByText('✓ Richtig!')).toBeInTheDocument()
+      expect(s.status().getByText('Fußpunkt ok')).toBeInTheDocument()
+    },
+    SERIES_TIMEOUT,
+  )
+
+  it(
+    'ends a wrong foot with the model solution and the own foot dashed',
+    async () => {
+      const s = setup(seedWith('draw-height'))
+      const index = s.tasks.findIndex((t) => t.kind === 'draw-height')
+      await s.skipTo(index)
+      await s.user.click(screen.getByRole('button', { name: 'Punkt setzen' }))
+      await s.check()
+      expect(s.status().getByText(/Leider falsch/)).toBeInTheDocument()
+      expect(s.status().getByText(/nicht der Fußpunkt/)).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Musterlösung' })).toHaveFocus()
+      expect(screen.getByRole('group', { name: /^Gitter zur Musterlösung/ })).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: /^Punkt dein F:/ })).toBeInTheDocument()
+      expect(screen.getByText(/gestrichelt in Rot/)).toBeInTheDocument()
+      expect(screen.getByRole('list', { name: 'Lösungsweg' })).toBeInTheDocument()
+    },
+    SERIES_TIMEOUT,
+  )
+
+  it(
+    'finishes a figure with a wrong point wrong and shows the own figure dashed',
+    async () => {
+      const s = setup(seedWith('draw-area'))
+      const index = s.tasks.findIndex((t) => t.kind === 'draw-area')
+      await s.skipTo(index)
+      const task = s.tasks[index]!
+      if (task.kind !== 'draw-area') throw new Error('no draw-area task')
+      // A corner of the window whose figure has another area than the task asks for.
+      const wrong = [
+        { x: 12, y: 10 },
+        { x: 0, y: 10 },
+        { x: 12, y: 0 },
+        { x: 0, y: 0 },
+      ].find((p) => {
+        const result = checkDrawing(task, toPoint(p))
+        return result.kind === 'wrong' && !result.area
+      })
+      if (!wrong) throw new Error('no wrong corner')
+      await s.setPoint(task.wanted, wrong)
+      await s.check()
+      expect(s.status().getByText(/Leider falsch/)).toBeInTheDocument()
+      expect(s.status().getByText('Fläche nicht ok')).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: /^Deine Figur/ })).toBeInTheDocument()
+      expect(screen.getByText(/gestrichelt in Rot/)).toBeInTheDocument()
     },
     SERIES_TIMEOUT,
   )
