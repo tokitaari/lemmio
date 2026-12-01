@@ -121,5 +121,7 @@ Erstes Release: Einheit 1, Terme und binomische Formeln.
 
 - App umbenannt von Algebro in Lemmio (Code, Repo, Pages-Pfad, Verzeichnis, Dev-Container).
 
+[0.0.4]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.4
+[0.0.3]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.3
 [0.0.2]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.2
 [0.0.1]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.1
