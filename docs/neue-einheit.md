@@ -1,6 +1,6 @@
-# Anleitung: neues Teilthema, neues Thema, neues Gleichungs- oder Funktions-Teilthema
+# Anleitung: neues Teilthema, neues Thema, neues Gleichungs-, Funktions- oder Geometrie-Teilthema
 
-Diese Anleitung beschreibt, welche Stellen im Code angefasst werden, wenn Lemmio um Inhalt wächst. Sie gilt für den Stand nach Einheit 3. Den Hintergrund liefert der [Architekturüberblick](architektur.md).
+Diese Anleitung beschreibt, welche Stellen im Code angefasst werden, wenn Lemmio um Inhalt wächst. Sie gilt für den Stand nach Einheit 4. Den Hintergrund liefert der [Architekturüberblick](architektur.md).
 
 Begriffe:
 
@@ -15,17 +15,18 @@ Begriffe:
 | ein Term (ausmultiplizieren, faktorisieren, …) | Term-Teilthema | `ausmultiplizieren.ts`, `src/math/tasks/` |
 | eine lineare Gleichung, Zeile für Zeile gelöst | Gleichungs-Teilthema | `gleichungen-umformen.ts`, `src/math/equations/` |
 | eine Funktionsgleichung, ein Punkt, ein gezeichneter Graph, eine Nullstelle oder ein Schnittpunkt | Funktions-Teilthema | `funktionen-steigung-und-graph.ts`, `src/math/functions/` |
+| eine Rechenkette mit Einheit (Fläche, Umfang), eine eingesetzte Formel oder ein Punkt im Gitter | Geometrie-Teilthema | `geometrie-trapez.ts`, `src/math/geometry/` |
 | etwas anderes (Bruchgleichung, Textaufgabe, quadratische Funktion, …) | neue Aufgabenart | [unten](#neue-aufgabenart) |
 
-Die Schritte 1, 3 und 4 gelten für alle Arten. Schritt 2 hängt von der Art ab; für Gleichungen und Funktionen gibt es eigene Anleitungen: [Neues Gleichungs-Teilthema](#neues-gleichungs-teilthema) und [Neues Funktions-Teilthema](#neues-funktions-teilthema).
+Die Schritte 1, 3 und 4 gelten für alle Arten. Schritt 2 hängt von der Art ab; für Gleichungen, Funktionen und Geometrie gibt es eigene Anleitungen: [Neues Gleichungs-Teilthema](#neues-gleichungs-teilthema), [Neues Funktions-Teilthema](#neues-funktions-teilthema) und [Neues Geometrie-Teilthema](#neues-geometrie-teilthema).
 
 ## Schritt 0: Planen (nur bei neuer Einheit)
 
 Vor dem ersten Code klären und festhalten:
 
 1. Bereich, Thema (mit Klasse) und Teilthemen, jeweils mit Slug (Kleinbuchstaben und Bindestriche, eindeutig unter demselben Elternteil) und deutschem Titel.
-2. Welche der vier Aufgabenarten gilt (Tabelle oben)? Eine neue Art ist eine Planungsentscheidung, kein Handgriff.
-3. Welche interaktiven Elemente die Karten brauchen. Vorhandene: `term-steps`, `area-model`, `balance`, `equation-steps` sowie auf dem Koordinatensystem `line-sliders`, `slope-triangle`, `line-points`, `value-table`, `two-lines`. Ein neues Element ist ein eigener Sub-Task (siehe [Neue Widget-Art](#neue-widget-art)).
+2. Welche der Aufgabenarten gilt (Tabelle oben)? Eine neue Art ist eine Planungsentscheidung, kein Handgriff.
+3. Welche interaktiven Elemente die Karten brauchen. Vorhandene: `term-steps`, `area-model`, `balance`, `equation-steps`, auf dem Koordinatensystem `line-sliders`, `slope-triangle`, `line-points`, `value-table`, `two-lines` sowie für Figuren `shape-sliders`, `shape-points`, `shear`, `decompose`. Ein neues Element ist ein eigener Sub-Task (siehe [Neue Widget-Art](#neue-widget-art)).
 4. Was ausdrücklich nicht dazugehört; Ideen kommen ins Backlog.
 
 ## Schritt 1: Katalog
@@ -63,6 +64,10 @@ Siehe [Neues Gleichungs-Teilthema](#neues-gleichungs-teilthema).
 
 Siehe [Neues Funktions-Teilthema](#neues-funktions-teilthema).
 
+### Geometrie-Teilthema
+
+Siehe [Neues Geometrie-Teilthema](#neues-geometrie-teilthema).
+
 ## Schritt 3: Inhalte
 
 Dateien: `src/content/<name>.ts`, `src/content/index.ts`, ggf. `src/content/formulas.ts`.
@@ -80,11 +85,12 @@ Jede Karte hat eine stabile `id` (Kleinbuchstaben und Bindestriche; der gespeich
 
 - **Aufbau:** Kurz halten, ein Gedanke pro Karte. Das interaktive Element kommt nach dem Text, die Frage danach. „Weiter“ bleibt gesperrt, bis die Frage gelöst ist; die Lösung lässt sich nach dem ersten Fehlversuch anzeigen.
 - **Fragen:** Jedes Deck braucht beide Arten. `choice`: mindestens zwei Optionen, genau eine mit `correct: true`, falsche Optionen mit `feedback`, das den Denkfehler benennt. `term`: `answer` in Eingabesyntax und `form` (`expanded` oder `factored`); die Antwort muss ihre eigene Prüfung bestehen. Zwischenfragen zählen nicht in den Übungsfortschritt.
-- **Interaktive Elemente:** Term-Teilthemen brauchen mindestens ein `area-model`, Gleichungs-Teilthemen mindestens eine `balance` und ein `equation-steps` (der Test `uses the card features` verlangt das). Die Datenfelder und Grenzen jedes Widgets stehen in `src/cards/types.ts` und im [Architekturüberblick](architektur.md#interaktive-elemente); `validateDeck` meldet Verstöße.
+- **Interaktive Elemente:** Term-Teilthemen brauchen mindestens ein `area-model`, Gleichungs-Teilthemen mindestens eine `balance` und ein `equation-steps`, Funktions-Teilthemen ein Koordinatensystem-Widget und Geometrie-Teilthemen ein Figuren-Widget (der Test `uses the card features` verlangt das; bei Geometrie beim Parallelogramm `shear`, sonst ein `decompose` mit der eigenen Figur). Die Datenfelder und Grenzen jedes Widgets stehen in `src/cards/types.ts` und im [Architekturüberblick](architektur.md#interaktive-elemente); `validateDeck` meldet Verstöße.
 - **Schreibregeln für Texte:**
   - Alles Mathematische steht in `$…$` und in Eingabesyntax (`$(a+b)^2 = a^2+2ab+b^2$`), nicht als LaTeX. Ein einzelnes `$` im Text ist nicht erlaubt (Fehler „Unbalanced“); Geldbeträge o. Ä. anders schreiben.
   - **Jede `=`-Kette in `$…$` wird als Behauptung geprüft.** Nie `$a = 3x$` als Zuordnung schreiben, sondern „$3x$ steht für $a$“; falsche Gleichungen nur mit `≠`.
   - **Gleichungen (Bedingungen an x)** stehen als `$eq: 3x + 2 = x + 8$`: gelesen und gesetzt, aber nicht als Behauptung geprüft. Mit Umformung `$eq: 3x + 2 = x + 8 | - x$`, Umformung allein `$eq: | : 2$` oder `$eq: | ⇄$`, Lösungsmenge `$eq: L = {3}$`, `$eq: L = { }$`, `$eq: L = ℚ$`.
+  - **Funktionen** stehen als `$fn: f(x) = 2x - 3$` (siehe [F3](#f3-inhalt)), **Rechnungen der Geometrie** als `$geo: A = g · h : 2 = 6 · 4 : 2 = 12 cm²$` (siehe [H3](#h3-inhalt)). Ohne Präfix würden sie als Term-Identität geprüft.
   - Schritt-Notizen (`note`) in Aufgaben sind Klartext ohne `$…$`; in Widgets sind sie Markup.
   - Texte sind Deutsch, Du-Form, sachlich genug für die Oberstufe.
 
@@ -94,11 +100,11 @@ Tests: `content.test.ts` prüft für jedes Teilthema: gültiges Deck, beide Frag
 
 Hier ist meist nichts zu tun:
 
-- `SubtopicPage` rendert Erklärung (`CardDeck`), Beispiele, Formeln und die Übung für jeden Pfad aus dem Katalog; `isTermSubtopic`, `isEquationSubtopic`, `isTaskPracticeSubtopic` bzw. `isIntersectionSubtopic` wählt `Practice`, `EquationPractice`, `FunctionPractice` oder `IntersectionPractice`.
-- Die Übungen und ihre Zustände sind themenunabhängig; bei Funktionen entscheidet die Aufgabenart über die Antwort (siehe [F5](#f5-übung)). Bei Termen ergeben sich die Eingabetasten aus den Buchstaben der Aufgabe.
+- `SubtopicPage` rendert Erklärung (`CardDeck`), Beispiele, Formeln und die Übung für jeden Pfad aus dem Katalog; `isTermSubtopic`, `isEquationSubtopic`, `isTaskPracticeSubtopic`, `isIntersectionSubtopic` bzw. `isGeometrySubtopic` wählt `Practice`, `EquationPractice`, `FunctionPractice`, `IntersectionPractice` oder `GeometryPractice`.
+- Die Übungen und ihre Zustände sind themenunabhängig; bei Funktionen und Geometrie entscheidet die Aufgabenart über die Antwort (siehe [F5](#f5-übung) und [H5](#h5-übung)). Bei Termen ergeben sich die Eingabetasten aus den Buchstaben der Aufgabe.
 - `progress.ts` legt den Fortschritt für alle Einträge von `ALL_SUBTOPIC_IDS` an. Neue Teilthemen brauchen keine Migration; ältere Speicherstände bleiben gültig. Der Kartenstand (`lemmio:cards`) ist je Deck-Id getrennt.
 
-Nur wenn ein Teilthema eine andere Eingabe oder Rückmeldung braucht (andere Tasten, andere Chips), werden `MathInput.tsx` bzw. `EquationEntry.tsx` erweitert. Die Rückmeldung der Term-Übung ist an `CheckResult` gebunden, die der Gleichungs-Übung an `EquationFeedback`, die der Funktions-Übungen an `FunctionFeedback` bzw. `IntersectionFeedback` (siehe [Architektur](architektur.md#übung-srcpractice)).
+Nur wenn ein Teilthema eine andere Eingabe oder Rückmeldung braucht (andere Tasten, andere Chips), werden `MathInput.tsx` bzw. `EquationEntry.tsx` erweitert. Die Rückmeldung der Term-Übung ist an `CheckResult` gebunden, die der Gleichungs-Übung an `EquationFeedback`, die der Funktions-Übungen an `FunctionFeedback` bzw. `IntersectionFeedback`, die der Geometrie-Übung an `GeometryFeedback` (siehe [Architektur](architektur.md#übung-srcpractice)).
 
 ## Schritt 5: Design einhalten
 
@@ -165,7 +171,7 @@ Diese Stellen enthalten feste Tabellen oder Zahlen und laufen nicht von selbst m
 | `src/math/equations/tasks.test.ts` | Test `cover the three subtopics of linear equations …`: Liste der Ids; Titel und Zahl anpassen |
 | `src/math/equations/tasks.test.ts` | Block `subtopic specifics`: ein Test für die Besonderheiten der neuen Varianten (z. B. immer Klammern, immer eine Lösung) |
 | `src/content/content.test.ts` | Test `works through the planned examples`: Zeile mit den Beispielen des neuen Teilthemas (`Gleichung → Lösungsmenge`) |
-| `src/routes.test.tsx` | `expect(subtopics).toHaveLength(6)` auf die neue Zahl |
+| `src/routes.test.tsx` | `expect(subtopics).toHaveLength(14)` (alle Teilthemen der App) auf die neue Zahl |
 | `src/content/content.test.ts` | nur wenn eine neue Formelgruppe entsteht: `has rules for equations and the three kinds of solution sets` (Liste der Gruppentitel) |
 
 Alles andere (Katalog, Inhalte, Seiten, Fortschritt, Generator-Eigenschaften wie Determinismus, kleine ganze Zahlen, Musterlösung Zeile für Zeile gültig) läuft über `ALL_SUBTOPIC_IDS` bzw. `EQUATION_SUBTOPIC_IDS` automatisch mit.
@@ -206,7 +212,7 @@ Datei: `src/content/funktionen-<name>.ts`, registriert in `src/content/index.ts`
 |---|---|
 | `src/math/functions/tasks.test.ts` | Liste der Funktions-Ids (`FUNCTION_SUBTOPIC_IDS` muss genau die vier bzw. fünf Ids enthalten); ein Test für die Besonderheiten der neuen Aufgaben (Wertebereiche, Sonderfälle) |
 | `src/content/content.test.ts` | Test `works through the planned examples`: Beispiele des neuen Teilthemas; ggf. die Liste der Formelgruppen |
-| `src/routes.test.tsx` | `expect(subtopics).toHaveLength(10)` auf die neue Zahl |
+| `src/routes.test.tsx` | `expect(subtopics).toHaveLength(14)` (alle Teilthemen der App) auf die neue Zahl |
 
 Katalog, Inhalte, Seiten, Fortschritt und die Eigenschaften der Generatoren (Determinismus, Musterlösung gilt als richtig) laufen über `ALL_SUBTOPIC_IDS` bzw. `FUNCTION_SUBTOPIC_IDS` automatisch mit.
 
@@ -215,6 +221,57 @@ Katalog, Inhalte, Seiten, Fortschritt und die Eigenschaften der Generatoren (Det
 - Antwortet das Teilthema mit einer der vorhandenen Arten (Gleichung, gezeichneter Graph, Punktprobe, Nullstelle), die Id in `TASK_PRACTICE_SUBTOPIC_IDS` (`src/practice/functionSession.ts`) aufnehmen: `FunctionPractice` und `SubtopicPage` greifen dann von selbst. `answerKind(task)` ordnet die Aufgabenart ihrer Antwortart zu.
 - Eine neue Antwortart bekommt einen Zweig in `FunctionAnswer` und `submitFunctionAnswer`, eine Eingabe in `FunctionPractice.tsx` und Rückmeldungen in `FunctionFeedback`.
 - Braucht das Teilthema eine Rechnung Zeile für Zeile (wie der Schnittpunkt), eine eigene Zustandsdatei auf Basis von `equationSession.ts` anlegen (Vorlage: `intersectionSession.ts`, eingebettete `EquationSession`) und eine eigene Komponente (Vorlage: `IntersectionPractice`); `EquationEntry` lässt das Feld „Lösungsmenge“ weg, wenn man ihm keinen Handler übergibt.
+
+## Neues Geometrie-Teilthema
+
+Beispiel: ein fünftes Teilthema unter `geometrie/vierecke-und-flaechen`, also eine weitere Figur (z. B. der Drachen). Ein Teilthema ist hier eine Figur mit Fläche und Umfang; Längen sind ganze Zahlen oder enden auf ,5, Ergebnisse und Zwischenzahlen haben höchstens zwei Nachkommastellen (die Teiler beim Rückwärts-Lösen höchstens eine, damit jede Zeile als endliche Dezimalzahl druckbar bleibt). Einheiten außer cm und cm² (mm, dm, m²), Winkel, Körper und Textaufgaben sind eine [neue Aufgabenart](#neue-aufgabenart).
+
+### H1: Katalog und Formelsatz
+
+Siehe Schritt 1: Eintrag unter `subtopics` des Themas `vierecke-und-flaechen`. Im Formelsatz bekommt die neue Figur je einen Eintrag in den Gruppen „Flächeninhalt“ und „Umfang“ unter `geometrie/vierecke-und-flaechen` (`StatementEntry` über `geometryStatement`; das LaTeX kommt aus `calculationToLatex(…, [formulaFor(shape, quantity)])`, nicht von Hand).
+
+### H2: Mathe-Kern
+
+Dateien: `src/math/geometry/` (`types.ts`, `formulas.ts`, `figures.ts`, `drawing.ts`, `tasks.ts`).
+
+1. **Figur:** `ShapeKind` in `types.ts` um den Namen erweitern (ggf. `Letter` um neue Buchstaben). Die `switch`-Anweisungen über `ShapeKind` sind erschöpfend, TypeScript meldet jede Stelle, die einen Zweig braucht.
+2. **Formeln:** `areaFormula` und `perimeterFormula` in `formulas.ts` (Eingabesyntax, z. B. `e·f/2`). `formulaLetters`, `calculationChain` und die Musterlösung leiten sich daraus ab.
+3. **Eckpunkte und Aufgaben:** In `tasks.ts` die Builder `buildAreaTask`, `buildPerimeterTask` und `buildReverseTask` um die Figur erweitern. Die Ecken A, B, C(, D) laufen gegen den Uhrzeigersinn, A = (0|0) und AB liegt auf der x-Achse; die Höhe führt von D bzw. C auf die Gerade AB. `buildFigure(shape, vertices, labelled, measures, unknown?)` setzt die Beschriftungen (`FigureLabel`); `src/shapes` platziert sie nach festen Regeln, meist ist dort nichts zu tun. Bei Rückwärts-Aufgaben liefert `buildReverseTask` die Einsetzzeile (`substitution`) und die `EquationTask` mit `numbers: 'decimal'`.
+4. **Zeichenaufgaben:** `buildDrawHeightTask`, `buildCompleteShapeTask` und `buildDrawAreaTask` arbeiten mit ganzzahligen Gitterpunkten im Fenster `GEOMETRY_WINDOW` (x 0…12, y 0…10, 1 Kästchen Rand). Die Prüfung der Art der Figur steht in `hasRightShape` (`drawing.ts`); für die neue Figur einen Zweig ergänzen (exakt, über die Funktionen aus `polygon.ts`). Wo die gesuchte Ecke nicht aus der Figurart folgt (wie bei der Fläche), entscheidet `polygonArea`. `drawnPolygon` bekommt einen Zweig, wenn eine Ecke der Figur der Lernenden aus der gesetzten folgt (Parallelogramm: C = B + D − A).
+5. **Generator:** eine Konstante neben `PARALLELOGRAM`, `TRIANGLE`, `RHOMBUS` und `TRAPEZOID`, ein Eintrag in `PLANS` (Typ `GeometryTopic` erweitern) und in `geometryGenerators`. Ein Plan hat `series` (die 10 Plätze der Serie, Variante je Platz) und `builders` (je Variante eine Funktion `(rng, variant) => GeometryTask | undefined`; `undefined` heißt: neu ziehen). Der Name der Variante bestimmt die Art (`variantKind`: `area…`, `reverse…`, `draw-height…`, `complete…`, `draw-area`, sonst Umfang). Die Serie hat feste Plätze: vier bis fünf Fläche, eine Umfang, zwei Rückwärts, zwei bis drei Zeichnen, verteilt wie bei den vorhandenen Teilthemen. Längen mit `drawLength` (ganz oder ,5), Zufall nur über `rng`. `GEOMETRY_SUBTOPIC_IDS`, `ALL_SUBTOPIC_IDS` und `AnySubtopicId` leiten sich ab.
+
+Nichts weiter exportieren, wenn nur Builder und Generator erweitert wurden: `src/math/geometry/index.ts` exportiert sie bereits.
+
+### H3: Inhalt
+
+Datei: `src/content/geometrie-<name>.ts`, registriert in `src/content/index.ts` (Schritt 3). Vorlage: `geometrie-trapez.ts` (7 Karten) bzw. `geometrie-parallelogramm.ts` (9 Karten).
+
+1. **Karten:** ein Figuren-Widget mindestens (`shear` beim Parallelogramm, sonst `decompose` mit der eigenen Figur), beide Fragearten. Das Deck folgt dem Gang Figur kennen (`shape-points` zum Ziehen der Ecken) → Herleitung (`shear` bzw. `decompose`) → Regler (`shape-sliders`) → Umfang → Rückwärts → typische Fehler. Daten der Widgets und ihre Grenzen: [Architektur](architektur.md#interaktive-elemente); `validateDeck` meldet Verstöße (jede Reglerstellung muss eine Figur ergeben, Ecken im Gitter, `decompose` höchstens 16 cm breit).
+2. **Fragen:** Term-Fragen nur mit ganzzahliger Antwort und `form: 'expanded'`; Werte mit ,5 stehen nur in Auswahlfragen (über `geo:` oder als Klartext, z. B. „24,5 cm²“).
+3. **Rechnungen im Text** als `$geo: …$`: eine Größenkette mit der Größe links (`A`, `u` oder eine Länge) und optionaler Einheit am Ende (`$geo: A = g · h : 2 = 6 · 4 : 2 = 12 cm²$`) oder eine Gleichung in einer Länge, auch mit Umformung (`$geo: 18 = 4,5h | : 4,5$`). Falsche Ketten in Auswahl-Optionen schreibt man als Klartext, nicht mit `geo:` (Fehler beim Lesen). Dezimalzahlen stehen **nur** in `geo:`; in `$…$`, `eq:` und Antworten von Term-Fragen würden sie als Bruch gesetzt (der Inhaltstest meldet das). Ein `$A$` oder `$A = g·h:2$` ohne Präfix wird nicht als Fläche gelesen: Der Term-Parser faltet `A` zu `a`.
+4. **Beispiele:** nur `area`, `perimeter` und `reverse`: `task: exampleTask(buildAreaTask('kite', { … }))` (`exampleTask` aus `geometryExample.ts` verengt auf `GeometryExampleTask`). Die Karte zeigt `ShapeFigure` und den Lösungsweg (`GeometrySolutionSteps`); bei Rückwärts folgen auf die Einsetzzeile die Zeilen der Gleichung in Schulnotation.
+5. **Formeln:** `formulaIds` verweist auf Einträge aus `formulaSheets['geometrie/vierecke-und-flaechen']` (`area-…`, `perimeter-…`); neue Einträge siehe H1.
+
+### H4: Tests von Hand ergänzen
+
+| Datei | Was ergänzen |
+|---|---|
+| `src/math/geometry/tasks.test.ts` | Konstante und Plätze der neuen Figur in `KINDS` (Art je Platz der Serie); Test `has the four subtopics …` (Liste der Ids, Zahl); die Tests mit den Varianten je Platz (`lists the variants of a series slot by slot`) und für Besonderheiten der neuen Aufgaben (Wertebereiche, Sonderfälle) |
+| `src/content/content.test.ts` | Tabelle `SHAPE_OF` (letztes Segment der Id → `ShapeKind`); Test `works through the planned examples`: Zeilen für die Beispiele des neuen Teilthemas (`area → 12 cm²`, `reverse → h = 4 cm`); die Gruppen und Einträge des Formelsatzes (`has the groups of geometry …`) |
+| `src/routes.test.tsx` | `expect(subtopics).toHaveLength(14)` auf die neue Zahl; wird die Figuren-Demo (`/dev/figuren`) um die neue Figur ergänzt, die Zahl der Figuren im Demo-Test dort anpassen |
+| `src/pages/pages.test.tsx` | nur wenn die Zahl der Zeilen einer Musterlösung vom Muster abweicht (`extraLines`) |
+
+Katalog, Inhalte, Seiten, Fortschritt und die Eigenschaften der Generatoren (Determinismus, Musterkette gilt als richtig, Rückwärts-Zeilen gültig, Zeichenaufgaben mit der Musterlösung richtig) laufen über `ALL_SUBTOPIC_IDS` bzw. `GEOMETRY_SUBTOPIC_IDS` automatisch mit.
+
+### H5: Übung
+
+Nichts zu tun, wenn die Aufgabenarten bleiben: `GeometryPractice` und `geometrySession.ts` arbeiten mit jeder Id aus `GEOMETRY_SUBTOPIC_IDS`; die Phasen, Rückmeldungen und Tasten ergeben sich aus der Aufgabenart. Eine neue Aufgabenart (z. B. Rückwärts für den Umfang) braucht
+
+- einen `kind` in `GeometryTask` (`types.ts`) samt Builder und Musterlösung,
+- einen Zweig in `submit…` und in `GeometryFeedback` (`geometrySession.ts`) sowie in `geometryPhase`,
+- eine Eingabe und eine Rückmeldung in `GeometryPractice.tsx` (Tasten in `geometryKeys.ts`) und eine Zeile in `WorkedExampleCard`/`GeometrySolutionSteps`, falls es Beispiele dazu gibt.
+
+Zeichenaufgaben nutzen `GeometryGrid` und `geometryDrawing.ts` (`placement`, `startPoint`, `baseLine`); eine Grundseite, die weder waagerecht noch senkrecht liegt, ist in `baseAxis` nicht vorgesehen. Beachte das Wort „Einheit“: Auf dem ersten Blick jeder Seite darf es nicht stehen (Routentest `does not mention "Einheit"`), die Radiogruppe heißt deshalb „Ergebnis in“.
 
 ## Neue Widget-Art
 
@@ -225,6 +282,7 @@ Interaktive Elemente sind Datenobjekte mit Diskriminator `kind`. Eine neue Art b
 3. **Validierung** in `src/cards/validate.ts`: Fall in `widgetProblems`, die Terme in `cardTerms`, ggf. LaTeX in `deckLatex` und Notizen in `cardMarkup`. Der `switch` ist erschöpfend, TypeScript meldet fehlende Fälle.
 4. **Ansicht** in `src/components/cards/<Name>View.tsx` und ein `case` in `CardWidgetView.tsx`.
    - Widgets mit Koordinatensystem bauen auf `CoordinatePlane` (`src/components/plane`) und `src/plane` auf; die gemeinsamen Daten (`name`, `window`, `label`) und Prüfungen stehen in `src/cards/lineCommon.ts`; das Koordinatensystem selbst ist gesteuert, der Zustand liegt im Widget.
+   - Widgets mit Figuren zeigen `ShapeFigure` (`src/components/shapes`, Logik `src/shapes`) oder ein Gitter ohne Achsen (`CoordinatePlane` mit `axes={false}` und `polygons`, Eckennamen über `labelDirection`/`vertexLabelDirections`); die Regeln der Ecken stehen in `src/cards/shapePoints.ts`, Beispiele für Animation und Schritte in `decompose.ts`.
    - Bedienung per Maus, Touch und Tastatur; `prefers-reduced-motion` beachten (`useReducedMotion`, `animate` aus `src/motion`).
    - Eine Live-Region sagt jeden Schritt an; Zustände nie nur über Farbe.
    - Widgets, die Pfeiltasten selbst nutzen, rufen `preventDefault()` auf, sonst blättert das Deck mit.
@@ -233,10 +291,10 @@ Interaktive Elemente sind Datenobjekte mit Diskriminator `kind`. Eine neue Art b
 
 ## Neue Aufgabenart
 
-Die Antwort ist weder ein Term noch eine zeilenweise gelöste lineare Gleichung noch eine der Funktions-Antworten (z. B. eine Bruchgleichung, eine Textaufgabe, eine quadratische Funktion). Dann gilt wie bei den Gleichungen und Funktionen: eigenes Register statt Aufweichen der bestehenden. Das dritte Register (`src/math/functions`, `functionSession.ts`, `FunctionPractice`) ist die jüngste Vorlage.
+Die Antwort ist weder ein Term noch eine zeilenweise gelöste lineare Gleichung noch eine der Funktions-Antworten (z. B. eine Bruchgleichung, eine Textaufgabe, eine quadratische Funktion). Dann gilt wie bei den Gleichungen, Funktionen und der Geometrie: eigenes Register statt Aufweichen der bestehenden. Das vierte Register (`src/math/geometry`, `geometrySession.ts`, `GeometryPractice`) ist die jüngste Vorlage.
 
 1. **Mathe-Kern:** eigenes Modul (z. B. `src/math/<art>/`) mit Aufgabentyp, Lesen der Eingabe, Prüfung, Generatoren und Musterlösung; ohne React, mit Unit-Tests.
 2. **Register:** `<art>Generators` und `<ART>_TOPIC_IDS` im Modul, in `src/math/topics.ts` in `ALL_SUBTOPIC_IDS` und `AnySubtopicId` aufnehmen und eine Prüffunktion `is<Art>Subtopic` ergänzen; `src/math/index.ts` exportiert sie.
 3. **Übung:** eigene Zustandsdatei in `src/practice/` (wie `equationSession.ts`, auf Basis von `SeriesState`) und eine eigene Komponente (wie `EquationPractice`) mit `PracticeProgress`, `SeriesSummary` und `SkillPath`; in `SubtopicPage` über die Prüffunktion einbinden.
-4. **Inhalte:** `WorkedExample.task` und die Prüffunktionen (`isEquationTask`, `isFunctionTask`) in `src/content/types.ts` um die neue Aufgabe erweitern; das Beispiel-Rendering in `WorkedExampleCard` ergänzen. Die Tests in `content.test.ts` und `pages.test.tsx` unterscheiden bisher nur Term-, Gleichungs- und Funktions-Teilthemen und werden um die neue Art erweitert.
+4. **Inhalte:** `WorkedExample.task` (`ExampleTask`) und die Prüffunktionen (`isEquationTask`, `isFunctionTask`, `isGeometryTask`) in `src/content/types.ts` um die neue Aufgabe erweitern; das Beispiel-Rendering in `WorkedExampleCard` ergänzen. Die Tests in `content.test.ts` und `pages.test.tsx` unterscheiden bisher nur Term-, Gleichungs-, Funktions- und Geometrie-Teilthemen und werden um die neue Art erweitert.
 5. **Fortschritt:** `progress.ts` nimmt jede Id aus `ALL_SUBTOPIC_IDS` auf; eine Migration ist nicht nötig.
