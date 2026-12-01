@@ -37,5 +37,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // The full parallel run is slow on a loaded machine; 5 s timed out single tests (and the
+    // aborted test kept typing into the next one).
+    testTimeout: 20_000,
   },
 })
