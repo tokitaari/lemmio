@@ -2,6 +2,33 @@
 
 Alle wichtigen Änderungen an Lemmio. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Ein Release entspricht einer Lerneinheit; die Versionsnummer zählt die Einheiten.
 
+## [0.0.4] – 2026-12-01
+
+Einheit 4: Geometrie – Vierecke und Flächen.
+
+### Hinzugefügt
+
+- Neuer Bereich „Geometrie“ mit dem Thema „Vierecke und Flächen“ (Klasse 8) und vier Teilthemen: Parallelogramm, Dreieck, Raute, Trapez. Längen sind ganze Zahlen oder enden auf ,5 (Dezimalkomma, Eingabe auch mit Punkt); Ergebnisse haben höchstens zwei Nachkommastellen.
+- Maßstäbliche Figuren mit beschrifteten Seiten, Höhe (auch außerhalb der Figur, mit Verlängerung der Grundseite), rechtem Winkel und Diagonalen.
+- Neue interaktive Elemente in den Karten: Regler für Maße (Figur und Formel mit eingesetzten Zahlen folgen), ziehbare Ecken im Gitter (Grundseite, Höhe und Fläche folgen live), Scherung eines Parallelogramms oder Dreiecks (die Fläche bleibt gleich) sowie Zerlegen und Verdoppeln in Schritten: Parallelogramm zum Rechteck, Dreieck und Trapez zum Parallelogramm, Raute im Rechteck aus e und f.
+- Übung mit Serien aus 10 Aufgaben je Teilthema: Fläche und Umfang als Rechenkette in einem Feld (`A = g · h : 2 = 6 · 4 : 2 = 12`), jedes Glied wird geprüft; die Einheit (cm oder cm²) wird danach gewählt. Rückwärts (z. B. h aus A und g): erst die Formel mit Zahlen einsetzen, dann die Gleichung Zeile für Zeile lösen wie bei den Gleichungen, dann die Einheit wählen.
+- Zeichenaufgaben im Gitter: Fußpunkt der Höhe setzen und danach die Fläche berechnen, die vierte Ecke einer Figur ergänzen, eine Ecke so setzen, dass die Figur eine vorgegebene Fläche hat. Bedienung per Tippen, Ziehen oder Tastatur („Punkt setzen“, Pfeiltasten). Geprüft werden Typ und Fläche der Figur, die Lage nur, wo sie eindeutig ist. In der Musterlösung steht die eigene Figur gestrichelt neben der Lösung.
+- Formelsatz-Gruppen „Flächeninhalt“ und „Umfang“ für die vier Figuren.
+- Dokumentation: README, Architekturüberblick und Anleitung für neue Themen auf den Stand von Einheit 4 gebracht.
+
+### Geändert
+
+- Die Fußzeile nennt jetzt drei Bereiche.
+- Im Gitter stehen die Eckennamen außen an der Ecke statt oben rechts daneben und überdecken Seitenbeschriftungen nicht mehr.
+
+### Technik
+
+- Mathe-Kern für Geometrie (`src/math/geometry`) ohne React-Abhängigkeit als viertes Register: Formeln, Rechenkette mit Einheitenprüfung, Prüfung des Einsetzens, exakte Polygon-Analyse, Prüfung gezeichneter Figuren, Generatoren mit Musterlösung.
+- Ausgabeoption `numbers: 'decimal'` für Dezimalkomma; die bisherigen Themen drucken unverändert Brüche.
+- Figuren-Logik in `src/shapes`, Komponenten `ShapeFigure` und `GeometryGrid`; `CoordinatePlane` kann ohne Achsen und mit Polygonen zeichnen. Vier neue Karten-Widgets (`shape-sliders`, `shape-points`, `shear`, `decompose`).
+- Markup `$geo: …$` für Größenketten und Gleichungen mit Dezimalzahlen in Kartentexten.
+- Demo-Seiten `/dev/figuren` und `/dev/karten` nur im Dev-Server und nicht im Build.
+
 ## [0.0.3] – 2026-11-25
 
 Einheit 3: Lineare Funktionen.
