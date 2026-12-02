@@ -1,3 +1,4 @@
+import { CONSTRUCTION_SUBTOPIC_IDS } from './construction'
 import { EQUATION_SUBTOPIC_IDS } from './equations'
 import { FUNCTION_SUBTOPIC_IDS } from './functions'
 import { GEOMETRY_SUBTOPIC_IDS } from './geometry'
@@ -27,6 +28,15 @@ export type FunctionSubtopicId = (typeof FUNCTION_SUBTOPIC_IDS)[number]
 export type GeometrySubtopicId = (typeof GEOMETRY_SUBTOPIC_IDS)[number]
 export type AnySubtopicId = TermSubtopicId | EquationSubtopicId | FunctionSubtopicId | GeometrySubtopicId
 
+/**
+ * Fifth register: angles and triangle constructions (`constructionGenerators`,
+ * `CONSTRUCTION_SUBTOPIC_IDS`); the answers are angle calculations with α–δ,
+ * measured and drawn angles and constructions on the construction board. Its
+ * ids join ALL_SUBTOPIC_IDS and AnySubtopicId together with the catalog
+ * entries and contents (unit 5, sub-task 6).
+ */
+export type ConstructionSubtopicId = (typeof CONSTRUCTION_SUBTOPIC_IDS)[number]
+
 /** True for a subtopic whose tasks are terms (see `generators`). */
 export function isTermSubtopic(id: string): id is TermSubtopicId {
   return (SUBTOPIC_IDS as readonly string[]).includes(id)
@@ -45,4 +55,9 @@ export function isFunctionSubtopic(id: string): id is FunctionSubtopicId {
 /** True for a subtopic whose tasks are about areas and perimeters (see `geometryGenerators`). */
 export function isGeometrySubtopic(id: string): id is GeometrySubtopicId {
   return (GEOMETRY_SUBTOPIC_IDS as readonly string[]).includes(id)
+}
+
+/** True for a subtopic whose tasks are about angles and constructions (see `constructionGenerators`). */
+export function isConstructionSubtopic(id: string): id is ConstructionSubtopicId {
+  return (CONSTRUCTION_SUBTOPIC_IDS as readonly string[]).includes(id)
 }

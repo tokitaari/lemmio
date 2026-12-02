@@ -1,7 +1,7 @@
 /**
  * Machine-readable reason why an input could not be read as a term, equation,
  * operation, solution set, function equation, point, function value,
- * calculation (Rechenkette) or substituted formula.
+ * calculation (Rechenkette), substituted formula or angle calculation.
  */
 export type TermErrorCode =
   | 'empty'
@@ -41,6 +41,9 @@ export type TermErrorCode =
   | 'unknown-letter'
   | 'unit-in-input'
   | 'missing-unknown'
+  // Angles and constructions (src/math/construction)
+  | 'latin-letter'
+  | 'misplaced-degree'
 
 /**
  * Error for invalid input. `message` is German and meant for the learner;
