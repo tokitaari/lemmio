@@ -8,6 +8,7 @@
 export {
   boundsOf,
   centroid,
+  clientToShape,
   describeShape,
   distanceToBoundary,
   EXTENSION_OVERSHOOT,

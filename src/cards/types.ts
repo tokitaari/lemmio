@@ -1,5 +1,5 @@
 import type { Markup } from '../content/types'
-import type { Coordinates, FormRequirement, Letter, Quantity, ShapeKind } from '../math'
+import type { Coordinates, FormRequirement, Letter, Quantity, ShapeKind, TriangleAngleName } from '../math'
 import type { PlaneWindow, Range } from '../plane'
 
 /**
@@ -41,6 +41,8 @@ export type CardWidget =
   | ShapePointsWidget
   | ShearWidget
   | DecomposeWidget
+  | AngleSumWidget
+  | ProtractorWidget
 
 /**
  * A transformation shown line by line: the start term, then `= term` per step
@@ -413,6 +415,57 @@ export interface DecomposeWidget {
   /** Accessible name in front of the description of the figure. Default: "Zerlegen". */
   label?: string
 }
+
+/**
+ * The angle sum of a triangle: A and B are fixed (AB horizontal), C can be
+ * dragged and snaps so that α and β are whole degrees; γ follows, so the sum
+ * is always exactly 180°. The arcs carry only the names (α, β, γ, each in its
+ * own colour), the values stand in the line `α + β + γ = … = 180°` below.
+ * The status names the kind of triangle. With a `target` the status says
+ * when it is reached (it does not lock "Weiter"). Logic and checks:
+ * src/cards/angleSum.ts.
+ */
+export interface AngleSumWidget {
+  kind: 'angle-sum'
+  /** Start angles at A and B in whole degrees; each angle (also γ) at least 10°, C inside its area. */
+  start: { α: number; β: number }
+  /** Length of AB in cm, whole or ,5, within 4…7. Default 6. */
+  c?: number
+  /** An angle to reach, in whole degrees, other than its start value and reachable. */
+  target?: AngleSumTarget
+  /** Accessible name in front of the description. Default "Dreieck mit ziehbarer Ecke C". */
+  label?: string
+}
+
+export interface AngleSumTarget {
+  angle: TriangleAngleName
+  value: number
+}
+
+/**
+ * Reading an angle with the set square (Geodreieck): its centre lies on the
+ * vertex S, the zero edge on the fixed leg SP. The leg SQ can be turned in
+ * whole degrees; the number row that starts with 0 on SP is highlighted, the
+ * lens below shows the scale around SQ. SP lies to the right (the outer row
+ * counts) or to the left (the inner row counts); with `switchable` a button
+ * moves SP to the other side, so the angle becomes 180° − α and the other
+ * row counts. Logic and checks: src/cards/protractor.ts.
+ */
+export interface ProtractorWidget {
+  kind: 'protractor'
+  /** Start value of α (between SP and SQ) in whole degrees, 1…179. */
+  start: number
+  /** Where SP lies on the zero edge. Default `right`. */
+  first?: ProtractorSide
+  /** Shows the button "SP auf die andere Seite". */
+  switchable?: boolean
+  /** A value of α to set, in whole degrees 1…179, other than the start. */
+  target?: number
+  /** Accessible name in front of the description. Default "Winkel messen". */
+  label?: string
+}
+
+export type ProtractorSide = 'right' | 'left'
 
 export type CardQuestion = ChoiceQuestion | TermQuestion
 

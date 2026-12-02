@@ -323,6 +323,21 @@ describe('geometry widgets', () => {
       'A = \\frac{e \\cdot f}{2} = \\frac{6 \\cdot 4}{2} = 12\\,\\text{cm}^{2}',
     ])
   })
+
+  it('reports the problems of angle-sum and protractor with the card and typesets nothing for them', () => {
+    const sum = card({ id: 'summe', widget: { kind: 'angle-sum', start: { α: 100, β: 75 } } })
+    const protractor = card({ id: 'messen', widget: { kind: 'protractor', start: 0 } })
+    expect(validateDeck(deckOf(sum, protractor))).toEqual([
+      'card "summe": angle-sum: every angle (also γ = 5°) must be at least 10°',
+      'card "messen": protractor: start must be whole degrees within 1…179',
+    ])
+    const fine = deckOf(
+      card({ id: 'summe', widget: { kind: 'angle-sum', start: { α: 50, β: 60 }, target: { angle: 'γ', value: 90 } } }),
+      card({ id: 'messen', widget: { kind: 'protractor', start: 47, first: 'left', switchable: true, target: 125 } }),
+    )
+    expect(validateDeck(fine)).toEqual([])
+    expect(deckLatex(fine)).toEqual([])
+  })
 })
 
 describe('demo deck', () => {

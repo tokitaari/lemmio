@@ -1,5 +1,6 @@
 import type { Markup } from '../content/types'
 import { areEquivalent, checkAnswer, parse, type Expr } from '../math'
+import { angleSumProblems } from './angleSum'
 import { areaModelProblems, areaModelTerms, buildAreaModel } from './areaModel'
 import { balanceProblems, balanceTerms, buildBalance } from './balance'
 import { termQuestionKey } from './deck'
@@ -7,6 +8,7 @@ import { buildDecompose, decomposeLatex, decomposeProblems } from './decompose'
 import { buildEquationSteps, equationStepsLatex, equationStepsProblems, equationStepsTerms } from './equationSteps'
 import { buildLinePoints, linePointsLatex, linePointsProblems } from './linePoints'
 import { buildLineSliders, lineSlidersLatex, lineSlidersProblems } from './lineSliders'
+import { protractorProblems } from './protractor'
 import { buildValueTable, valueTableLatex, valueTableProblems } from './valueTable'
 import { buildSlopeTriangle, slopeTriangleLatex, slopeTriangleProblems } from './slopeTriangle'
 import { buildShapePoints, shapePointsLatex, shapePointsProblems } from './shapePoints'
@@ -85,6 +87,10 @@ function widgetProblems(widget: CardWidget): string[] {
       return shearProblems(widget)
     case 'decompose':
       return decomposeProblems(widget)
+    case 'angle-sum':
+      return angleSumProblems(widget)
+    case 'protractor':
+      return protractorProblems(widget)
   }
 }
 
