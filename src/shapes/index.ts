@@ -1,7 +1,9 @@
 /**
  * Figures of the geometry topic: pure layout logic (cm, y up) for vertices,
  * labels, the height with its right angle and the extension of the base, and
- * the diagonals of a rhombus. The SVG components are in src/components/shapes.
+ * the diagonals of a rhombus; angle marks (Winkelbögen) with labels and
+ * static figures of the angle topic (./angleMarks). The SVG components are in
+ * src/components/shapes.
  */
 export {
   boundsOf,
@@ -32,3 +34,40 @@ export {
   type ShapeLabelLayout,
   type ShapeLayout,
 } from './shapes'
+export {
+  ANGLE_RADIUS,
+  angleArc,
+  angleLabelString,
+  angleLabelText,
+  anglePaths,
+  angleRadius,
+  arcPolyline,
+  arcSegments,
+  boxAt,
+  boxesOverlap,
+  boxIsFree,
+  describeAngleFigure,
+  directionsAt,
+  equalTicks,
+  figureAngleSpecs,
+  isRightAngle,
+  isShownName,
+  layoutAngleFigure,
+  layoutAngleMarks,
+  placeNames,
+  RIGHT_ANGLE_RADIUS,
+  segmentHitsRect,
+  segmentsMeet,
+  SMALL_ANGLE,
+  SMALL_ANGLE_RADIUS,
+  textSize,
+  TICK_HALF,
+  type AngleFigureLayout,
+  type AngleLabelLayout,
+  type AngleMarkLayout,
+  type AngleMarkSpec,
+  type AngleTone,
+  type FigurePointLayout,
+  type LabelObstacles,
+  type TextBox,
+} from './angleMarks'

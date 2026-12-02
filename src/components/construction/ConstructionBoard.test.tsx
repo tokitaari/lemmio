@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createBoard, pointNamed, type BoardState } from '../../construction'
-import { pt } from '../../math'
+import { buildDrawAngleTask, buildMeasureAngleTask, polarPoint, pt } from '../../math'
 import ConstructionBoard, { type ConstructionBoardProps } from './ConstructionBoard'
 
 afterEach(() => {
@@ -74,7 +74,7 @@ describe('drawing', () => {
       'Konstruktionsbrett',
     )
     const tools = within(screen.getByRole('group', { name: 'Werkzeug' })).getAllByRole('radio')
-    expect(tools.map((r) => r.closest('label')?.textContent)).toEqual(['Lineal', 'Gerade', 'Zirkel'])
+    expect(tools.map((r) => r.closest('label')?.textContent)).toEqual(['Lineal', 'Gerade', 'Zirkel', 'Geodreieck'])
     expect(screen.getByRole('radio', { name: 'Lineal' })).toBeChecked()
     expect(within(screen.getByRole('list', { name: 'Auf dem Blatt' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Punkt A (gegeben)',
@@ -212,5 +212,67 @@ describe('pointer', () => {
     const C = seen.state && pointNamed(seen.state, 'C')
     expect(C?.x).toBeCloseTo(5, 9)
     expect(C?.y).toBeCloseTo(8, 9)
+  })
+})
+
+describe('set square', () => {
+  it('measures with the keyboard: reads both rows, shows the lens, turns over and is put away', async () => {
+    const task = buildMeasureAngleTask(47, 20)
+    const { user, view, sheet, live, list } = setup({ initial: createBoard(task.figure), setSquare: 'read' })
+    expect(list()).toContain('Winkel α bei S (gesucht)')
+    expect(view.container.querySelector('.angle-text')?.textContent).toBe('α = ?')
+    await user.click(screen.getByRole('radio', { name: 'Geodreieck' }))
+    act(() => sheet.focus())
+    // Snap points by name: P, Q, S; Ende chooses S.
+    await user.keyboard('{End}{Enter}')
+    expect(live()).toBe('Geodreieck an S. Nullkante auf SP, die äußere Skala beginnt bei P mit 0°.')
+    expect(view.container.querySelector('.board-square')).not.toBeNull()
+    expect(view.container.querySelector('.board-lens')).toBeNull()
+    await user.keyboard('{Enter}')
+    expect(live()).toBe('Geodreieck liegt. Markierung auf SQ: außen 47°, innen 133°.')
+    expect(view.container.querySelector('.board-lens')).toHaveAttribute('data-focus', '47')
+    // Reading only: Enter draws nothing.
+    await user.keyboard('{Enter}')
+    expect(list()).toHaveLength(6)
+
+    await user.click(screen.getByRole('button', { name: 'Umdrehen' }))
+    expect(live()).toBe('Umgedreht. Geodreieck liegt. Keine Linie kreuzt die Skala. Markierung auf der Mittellinie: außen 90°, innen 90°.')
+    await user.click(screen.getByRole('button', { name: 'Weglegen' }))
+    expect(live()).toBe('Geodreieck weggelegt.')
+    expect(view.container.querySelector('.board-square')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Umdrehen' })).toBeNull()
+  })
+
+  it('draws an angle with two taps: one lays it down, one on the scale draws the leg with an arc', () => {
+    const task = buildDrawAngleTask(40, 0)
+    const { view, sheet, live, list } = setup({ initial: createBoard(task.figure) })
+    fireEvent.click(screen.getByRole('radio', { name: 'Geodreieck' }))
+    mockSize(sheet)
+    press(sheet, 6, 5, 'down')
+    press(sheet, 6, 5, 'up')
+    expect(live()).toBe('Geodreieck liegt. Keine Linie kreuzt die Skala. Markierung auf der Mittellinie: außen 90°, innen 90°.')
+    const target = polarPoint(pt(6, 5), 3, 40)
+    press(sheet, target.x, target.y, 'down')
+    press(sheet, target.x, target.y, 'up')
+    expect(live()).toBe('Strahl von S, Richtung 40° gezeichnet. Mit Winkelbogen.')
+    expect(list()).toEqual(['Punkt S (gegeben)', 'Punkt P (gegeben)', 'Strecke SP, 4 cm (gegeben)', 'Strahl von S, Richtung 40°', 'Winkelbogen bei S'])
+    expect(view.container.querySelectorAll('.angle-mark.is-drawn')).toHaveLength(1)
+    // The set square stays where it is for the next angle.
+    expect(view.container.querySelector('.board-square')).not.toBeNull()
+  })
+
+  it('turns when dragged at its centre: the middle line follows the pointer', () => {
+    const task = buildDrawAngleTask(40, 0)
+    const { view, sheet, live } = setup({ initial: createBoard(task.figure) })
+    fireEvent.click(screen.getByRole('radio', { name: 'Geodreieck' }))
+    mockSize(sheet)
+    press(sheet, 6, 5, 'down')
+    press(sheet, 6, 5, 'up')
+    press(sheet, 6, 5, 'down')
+    const toward = polarPoint(pt(6, 5), 3, 120)
+    press(sheet, toward.x, toward.y, 'move')
+    press(sheet, toward.x, toward.y, 'up')
+    expect(view.container.querySelector('.board-square')).toHaveAttribute('data-rotation', '30')
+    expect(live()).toBe('Geodreieck liegt. Keine Linie kreuzt die Skala. Markierung auf der Mittellinie: außen 90°, innen 90°.')
   })
 })

@@ -1,6 +1,7 @@
 import { distanceBetween, directionOf, samePoint, type Pt } from '../math'
 import { nameAt, type BoardObject, type BoardState, type RejectReason, type Sheet } from './board'
 import type { BoardCursor, BoardTool } from './cursor'
+import { alignText, markText, type SetSquareMode } from './setSquare'
 import type { SnapPoint } from './snap'
 
 /** `6,5`; values off the 0,5 raster with one decimal (`4,3`). */
@@ -27,6 +28,7 @@ export const TOOL_LABELS: Readonly<Record<BoardTool, string>> = {
   ruler: 'Lineal',
   line: 'Gerade',
   compass: 'Zirkel',
+  'set-square': 'Geodreieck',
   name: 'Punkt benennen',
 }
 
@@ -53,7 +55,23 @@ export function curveShort(state: BoardState, object: BoardObject): string {
       const name = nameAt(state, object.center)
       return name ? `Kreis um ${name} (${lengthText(object.radius)})` : `Kreis (${lengthText(object.radius)})`
     }
+    case 'angle':
+    case 'equal':
+      return objectText(state, object)
   }
+}
+
+/** `AB`, else `eine Strecke`. */
+function segmentNames(state: BoardState, [p, q]: readonly [Pt, Pt]): string {
+  const a = nameAt(state, p)
+  const b = nameAt(state, q)
+  return a && b ? `${a}${b}` : 'eine Strecke'
+}
+
+/** "a, b und c" */
+function joinList(parts: readonly string[]): string {
+  if (parts.length <= 1) return parts.join('')
+  return `${parts.slice(0, -1).join(', ')} und ${parts[parts.length - 1]}`
 }
 
 /** Full description of an object, e.g. `Strecke AB, 6 cm` or `Kreis um A mit r = 5 cm`. */
@@ -75,6 +93,16 @@ export function objectText(state: BoardState, object: BoardObject): string {
       const name = nameAt(state, object.center)
       return `${name ? `Kreis um ${name}` : 'Kreis'} mit r = ${lengthText(object.radius)}`
     }
+    case 'angle': {
+      const name = nameAt(state, object.at)
+      const where = name ? ` bei ${name}` : ''
+      if (object.tone === 'drawn') return `Winkelbogen${where}`
+      const angle = `Winkel${object.name ? ` ${object.name}` : ''}${where}`
+      if (object.tone === 'unknown') return `${angle} (gesucht)`
+      return object.value !== undefined ? `${angle}, ${object.value}°` : angle
+    }
+    case 'equal':
+      return `${joinList(object.segments.map((s) => segmentNames(state, s)))} gleich lang markiert`
   }
 }
 
@@ -136,6 +164,10 @@ export function cursorText(state: BoardState, snaps: readonly SnapPoint[], curso
     }
     case 'compass':
       return `Kreis um ${pointText(state, snaps, cursor.center)}: r = ${lengthText(cursor.radius)}`
+    case 'align':
+      return alignText(state, cursor.center, cursor.rotation)
+    case 'placed':
+      return markText(state, cursor.center, cursor.rotation, cursor.mark)
   }
 }
 
@@ -197,13 +229,15 @@ function chooseHint(tool: BoardTool, nextName: string | undefined): string {
       return 'Gerade: Tippe auf den ersten Punkt, durch den die Gerade geht.'
     case 'compass':
       return 'Zirkel: Tippe auf den Punkt, in den du den Zirkel einstichst, oder ziehe von dort.'
+    case 'set-square':
+      return 'Geodreieck: Tippe auf den Scheitel, dort liegt dann die Mitte. Ziehen dreht das Geodreieck.'
     case 'name':
       return nextName ? `Punkt benennen: Tippe auf einen Schnittpunkt; er heißt dann ${nextName}.` : 'Alle Namen sind vergeben.'
   }
 }
 
-/** Visible hint for the current step. */
-export function stepHint(tool: BoardTool, cursor: BoardCursor, nextName: string | undefined): string {
+/** Visible hint for the current step; `mode` says whether the set square may draw. */
+export function stepHint(tool: BoardTool, cursor: BoardCursor, nextName: string | undefined, mode: SetSquareMode = 'full'): string {
   switch (cursor.step) {
     case 'choose':
       return chooseHint(tool, nextName)
@@ -213,6 +247,12 @@ export function stepHint(tool: BoardTool, cursor: BoardCursor, nextName: string 
       return 'Tippe auf den zweiten Punkt.'
     case 'compass':
       return 'Tippe oder ziehe, bis der Radius stimmt. Er rastet auf 0,5 cm ein.'
+    case 'align':
+      return 'Ziehe, um das Geodreieck zu drehen. Die Nullkante rastet auf Linien ein. Loslassen legt es hin.'
+    case 'placed':
+      return mode === 'read'
+        ? 'Lies die Gradzahl an der Lupe ab. Ziehe an der Mitte, um zu drehen.'
+        : 'Lies an der Lupe ab. Zum Antragen tippe auf die Skala oder ziehe dorthin; ziehe an der Mitte, um zu drehen.'
   }
 }
 
@@ -223,4 +263,8 @@ export const KEYBOARD_HELP =
   'Bild auf und Bild ab um 10 Grad; Pos1 und Ende legen das Ende auf einen Punkt. ' +
   'Gerade: Pfeiltasten wählen den zweiten Punkt. ' +
   'Zirkel: Pfeiltasten ändern den Radius um 0,5 cm, Bild auf und Bild ab um 1 cm. ' +
+  'Geodreieck: Enter legt die Mitte auf den Punkt; Pfeil rechts und links drehen um 1 Grad, Bild auf und Bild ab um 10 Grad, ' +
+  'Pos1 und Ende legen die Nullkante auf eine Linie, Pfeil hoch und runter drehen es um; Enter legt es hin. ' +
+  'Dann verschieben Pfeil rechts und links die Markierung um 1 Grad, Bild auf und Bild ab um 10 Grad, ' +
+  'Pos1 und Ende auf eine Linie, die die Skala kreuzt; Enter trägt den Winkel an, Escape dreht wieder. ' +
   'Enter zeichnet, Escape bricht ab.'

@@ -1,27 +1,38 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   aimCursor,
+  alignText,
   applyDraft,
   BOARD_TOOLS,
   boardDescription,
   boardKey,
+  boardMarks,
+  boardNameOffset,
   canUndo,
   clearChange,
   clipLineToSheet,
   clipRayToSheet,
   cursorAnchor,
   cursorDraft,
+  crossings,
   cursorText,
   drawnObjects,
   KEYBOARD_HELP,
   keyStep,
+  legsAt,
+  markText,
   nameDraft,
   nearestSnap,
   nextPointName,
   objectText,
+  placedText,
+  placeSquare,
   previewLabel,
+  PUT_AWAY_TEXT,
   rulerEnd,
   snapPoints,
+  squareDraft,
+  squareZone,
   START_CURSOR,
   startCursor,
   stepHint,
@@ -32,9 +43,13 @@ import {
   type BoardState,
   type BoardTool,
   type Draft,
+  type SetSquareMode,
   type Sheet,
 } from '../../construction'
-import { distanceBetween, polarPoint, samePoint, type Pt } from '../../math'
+import { distanceBetween, normalizeDegrees, polarPoint, samePoint, type Pt } from '../../math'
+import AngleMarkDrawing from '../shapes/AngleMarkDrawing'
+import SetSquareLens from './SetSquareLens'
+import SetSquareShape from './SetSquareShape'
 
 export interface ConstructionBoardProps {
   /** The board; the caller keeps it (e.g. `createBoard(task.figure)`) and stores every change from `onChange`. */
@@ -46,6 +61,8 @@ export interface ConstructionBoardProps {
   pointNames?: readonly string[]
   /** Accessible name in front of the sheet description. */
   label?: string
+  /** `read`: the set square only measures (measuring tasks); `full` (default) also draws angles. */
+  setSquare?: SetSquareMode
 }
 
 /** SVG units per cm (like the coordinate plane and the figures). */
@@ -64,6 +81,7 @@ const TAP_SLACK = 0.3
 const GRID_STEP = 0.5
 
 const MISSED_TEXT = 'Beginne an einem Punkt oder Schnittpunkt.'
+const SQUARE_MISSED_TEXT = 'Tippe auf die Skala, um anzutragen, an die Mitte, um zu drehen, oder auf einen anderen Punkt.'
 
 interface Gesture {
   pointerId: number
@@ -94,7 +112,17 @@ function afterDraw(cursor: BoardCursor): BoardCursor {
 /**
  * Construction board: a sheet of 12 × 10 cm on squared paper (0,5 cm)
  * without axes, with ruler (segments), lines through two points, compass
- * (full circles, cut at the edge of the sheet) and names for points.
+ * (full circles, cut at the edge of the sheet), set square (Geodreieck:
+ * measure angles, draw rays at an angle with an angle mark) and names for
+ * points. Angle marks and equal ticks of the task's figure are drawn too.
+ *
+ * Set square: tap a snap point to lay its centre there (zero edge on the
+ * first line through it), drag to turn it (the middle line follows the
+ * pointer, the zero edge snaps onto lines). Lying still, a lens below the
+ * sheet magnifies the scale at the mark; tapping or dragging on the side of
+ * the scale moves the mark and, letting go, draws the ray (not in `read`
+ * mode). Dragging at the centre turns it again; buttons turn it over and put
+ * it away.
  *
  * Every tool starts on a snap point (named points, ends of segments,
  * intersections). Pointer: drag from the snap point, or tap it and then tap
@@ -106,7 +134,7 @@ function afterDraw(cursor: BoardCursor): BoardCursor {
  * Controlled: the caller keeps the `BoardState`; tool and cursor are the
  * board's own. Nothing is animated.
  */
-export default function ConstructionBoard({ state, onChange, tools, pointNames = [], label }: ConstructionBoardProps) {
+export default function ConstructionBoard({ state, onChange, tools, pointNames = [], label, setSquare = 'full' }: ConstructionBoardProps) {
   const toolList = tools ?? BOARD_TOOLS.filter((t) => t !== 'name' || pointNames.length > 0)
   const [tool, setTool] = useState<BoardTool>(toolList[0] ?? 'ruler')
   const [cursor, setCursor] = useState<BoardCursor>(START_CURSOR)
@@ -120,6 +148,7 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
 
   const { sheet } = state
   const snaps = useMemo(() => snapPoints(state), [state])
+  const marks = useMemo(() => boardMarks(state), [state])
   const nextName = nextPointName(state, pointNames)
   const activeTool = toolList.includes(tool) ? tool : (toolList[0] ?? 'ruler')
 
@@ -141,7 +170,7 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
     if (e.altKey || e.ctrlKey || e.metaKey) return
     const key = boardKey(e.key)
     if (!key) return
-    const outcome = keyStep(state, snaps, activeTool, cursor, key, pointNames)
+    const outcome = keyStep(state, snaps, activeTool, cursor, key, pointNames, setSquare)
     if (!outcome) return
     // Handled here, so the card deck does not turn the card and the page does not scroll.
     e.preventDefault()
@@ -177,6 +206,29 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
     const el = e.currentTarget
     el.focus()
     setHover(null)
+    if (cursor.step === 'align' || cursor.step === 'placed') {
+      const zone = squareZone(cursor.center, cursor.rotation, hit.at, hit.reach)
+      if (zone === 'center' || cursor.step === 'align') {
+        // Turn it: the middle line follows the pointer.
+        setCursor({ step: 'align', center: cursor.center, rotation: cursor.rotation })
+      } else if (zone === 'scale') {
+        setCursor(aimCursor(cursor, hit.at, state, snaps, hit.reach))
+      } else {
+        const snap = nearestSnap(snaps, hit.at, hit.reach)
+        if (!snap) {
+          setAnnouncement(SQUARE_MISSED_TEXT)
+          return
+        }
+        const moved = startCursor('set-square', snap.at, state, snaps)
+        if (moved) {
+          setCursor(moved)
+          setAnnouncement(cursorText(state, snaps, moved))
+        }
+      }
+      gesture.current = { pointerId: e.pointerId, origin: hit.at, moved: false, second: true }
+      if (typeof el.setPointerCapture === 'function') el.setPointerCapture(e.pointerId)
+      return
+    }
     if (cursor.step === 'choose') {
       const snap = nearestSnap(snaps, hit.at, hit.reach)
       if (!snap) {
@@ -220,20 +272,45 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
     // Hover (mouse only): show the snap point under the pointer, or aim the second step.
     if (e.pointerType !== 'mouse') return
     if (cursor.step === 'choose') setHover(nearestSnap(snaps, hit.at, hit.reach)?.at ?? null)
-    else setCursor(aimCursor(cursor, hit.at, state, snaps, hit.reach))
+    else if (cursor.step === 'placed') {
+      // The mark follows the mouse on the side of the scale (a preview); turning needs a press at the centre.
+      if (squareZone(cursor.center, cursor.rotation, hit.at, hit.reach) === 'scale') setCursor(aimCursor(cursor, hit.at, state, snaps, hit.reach))
+    } else if (cursor.step !== 'align') setCursor(aimCursor(cursor, hit.at, state, snaps, hit.reach))
   }
 
   const finishGesture = (e: PointerEvent<SVGSVGElement>, commit: boolean) => {
     const current = gesture.current
     if (!current || current.pointerId !== e.pointerId) return
     gesture.current = null
+    if (cursor.step === 'align' || cursor.step === 'placed') {
+      if (!commit) return
+      const hit = pointerAt(e.clientX, e.clientY)
+      const aimed = hit && current.moved ? aimCursor(cursor, hit.at, state, snaps, hit.reach) : cursor
+      if (aimed.step === 'align') {
+        // Letting go (or a tap) lays the set square down.
+        const placed = placeSquare(state, aimed.center, aimed.rotation)
+        setCursor(placed)
+        setAnnouncement(placedText(state, placed.center, placed.rotation, placed.mark))
+        return
+      }
+      if (aimed.step !== 'placed') return
+      const final = hit ? aimCursor(aimed, hit.at, state, snaps, hit.reach) : aimed
+      if (final.step !== 'placed') return
+      if (setSquare === 'read') {
+        setCursor(final)
+        setAnnouncement(markText(state, final.center, final.rotation, final.mark))
+        return
+      }
+      draw(squareDraft(state, final.center, final.rotation, final.mark), final)
+      return
+    }
     if (!commit || (!current.moved && !current.second) || cursor.step === 'choose') {
       // A tap on the start: wait for the end (announced with the start already).
       return
     }
     const hit = pointerAt(e.clientX, e.clientY)
     const aimed = hit ? aimCursor(cursor, hit.at, state, snaps, hit.reach) : cursor
-    const draft = cursorDraft(aimed)
+    const draft = cursorDraft(aimed, state)
     if (!draft) {
       setCursor(aimed)
       setAnnouncement(aimed.step === 'line' ? 'Tippe auf den zweiten Punkt.' : 'Das passt nicht aufs Blatt.')
@@ -244,18 +321,38 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
 
   // ---- Buttons
 
+  /** After "Rückgängig" or "Alles löschen" a lying set square stays; other tools start over. */
+  const keepSquare = (c: BoardCursor): BoardCursor => (c.step === 'align' || c.step === 'placed' ? c : START_CURSOR)
+
   const onUndo = () => {
     const change = undoChange(state)
     onChange(change.state)
     setAnnouncement(change.message)
-    setCursor(START_CURSOR)
+    setCursor(keepSquare)
   }
 
   const onClear = () => {
     const change = clearChange(state)
     onChange(change.state)
     setAnnouncement(change.message)
-    setCursor(START_CURSOR)
+    setCursor(keepSquare)
+  }
+
+  const onTurnOver = () => {
+    if (cursor.step === 'align') {
+      const next: BoardCursor = { ...cursor, rotation: normalizeDegrees(cursor.rotation + 180) }
+      setCursor(next)
+      setAnnouncement(`Umgedreht. ${alignText(state, next.center, next.rotation)}`)
+    } else if (cursor.step === 'placed') {
+      const next = placeSquare(state, cursor.center, normalizeDegrees(cursor.rotation + 180))
+      setCursor(next)
+      setAnnouncement(`Umgedreht. ${placedText(state, next.center, next.rotation, next.mark)}`)
+    }
+  }
+
+  const onPutAway = () => {
+    setCursor({ step: 'choose', at: cursorAnchor(cursor) })
+    setAnnouncement(PUT_AWAY_TEXT)
   }
 
   // ---- Drawing
@@ -265,8 +362,11 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
   const height = sheet.height * SCALE
   const clipId = `${ids}-sheet`
   const helpId = `${ids}-help`
-  const draft = cursorDraft(cursor)
+  const square = cursor.step === 'align' || cursor.step === 'placed' ? cursor : null
+  // The set square previews its ray only where it may draw; the other tools always.
+  const draft = cursor.step === 'placed' && setSquare === 'read' ? null : cursorDraft(cursor, state)
   const anchor = cursorAnchor(cursor)
+  const scaleCrossings = cursor.step === 'placed' ? crossings(legsAt(state, cursor.center), cursor.rotation) : []
   const target = cursor.step === 'ruler' || cursor.step === 'line' ? cursor.target : null
   const valueText = previewLabel(cursor)
   const valueAt = previewPosition(cursor, sheet)
@@ -284,7 +384,7 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
         ))}
       </fieldset>
 
-      <p className="board-hint">{stepHint(activeTool, cursor, nextName)}</p>
+      <p className="board-hint">{stepHint(activeTool, cursor, nextName, setSquare)}</p>
 
       <svg
         ref={svgRef}
@@ -321,10 +421,27 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
         </g>
 
         <g clipPath={`url(#${clipId})`} aria-hidden="true">
+          {marks.marks.map((mark) => (
+            <AngleMarkDrawing key={mark.id} mark={mark} toView={view} part="sector" />
+          ))}
           {state.objects.map((object) => (
             <ObjectShape key={object.id} object={object} sheet={sheet} />
           ))}
+          {marks.ticks.map(([p, q], i) => (
+            <LineShape key={`tick-${i}`} className="angle-tick" ends={[p, q]} sheet={sheet} />
+          ))}
+          {marks.marks.map((mark) => (
+            <AngleMarkDrawing key={mark.id} mark={mark} toView={view} part="arc" />
+          ))}
           {draft && draft.kind !== 'point' && <DraftShape draft={draft} sheet={sheet} />}
+          {square && (
+            <SetSquareShape
+              center={square.center}
+              rotation={square.rotation}
+              mark={square.step === 'placed' ? square.mark : null}
+              toView={view}
+            />
+          )}
         </g>
 
         <g aria-hidden="true">
@@ -336,6 +453,9 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
               </g>
             ),
           )}
+          {marks.marks.map((mark) => (
+            <AngleMarkDrawing key={mark.id} mark={mark} toView={view} part="label" />
+          ))}
           {state.objects.map((object) =>
             object.kind === 'point' ? <NamedPoint key={object.id} name={object.name} at={object.at} sheet={sheet} /> : null,
           )}
@@ -352,6 +472,19 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
       <p id={helpId} hidden>
         {KEYBOARD_HELP}
       </p>
+
+      {cursor.step === 'placed' && <SetSquareLens focus={cursor.mark} crossings={scaleCrossings} />}
+
+      {square && (
+        <div className="practice-actions board-square-actions">
+          <button type="button" className="btn btn-secondary" onClick={onTurnOver}>
+            Umdrehen
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={onPutAway}>
+            Weglegen
+          </button>
+        </div>
+      )}
 
       <div className="practice-actions">
         <button
@@ -376,7 +509,7 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
         {state.objects.map((object) => (
           <li key={object.id}>
             {objectText(state, object)}
-            {object.given ? ' (gegeben)' : ''}
+            {object.given && object.kind !== 'angle' && object.kind !== 'equal' ? ' (gegeben)' : ''}
           </li>
         ))}
       </ul>
@@ -406,13 +539,12 @@ function previewPosition(cursor: BoardCursor, sheet: Sheet): Pt | null {
 
 function NamedPoint({ name, at, sheet }: { name: string; at: Pt; sheet: Sheet }) {
   const p = toView(at, sheet)
-  // Name to the upper right, or to the left/below near the right/top edge.
-  const left = at.x >= sheet.width - 1
-  const below = at.y >= sheet.height - 0.7
+  // Name to the upper right, or to the left/below near the right/top edge (see boardNameBox for angle labels).
+  const { dx, dy, anchor } = boardNameOffset(at, sheet)
   return (
     <g className="board-point" transform={`translate(${p.x} ${p.y})`}>
       <circle r={3.5} />
-      <text x={left ? -8 : 8} y={below ? 13 : -10} textAnchor={left ? 'end' : 'start'} dominantBaseline="central">
+      <text x={dx} y={dy} textAnchor={anchor} dominantBaseline="central">
         {name}
       </text>
     </g>
@@ -423,6 +555,8 @@ function ObjectShape({ object, sheet }: { object: BoardObject; sheet: Sheet }) {
   const given = object.given ? ' is-given' : ''
   switch (object.kind) {
     case 'point':
+    case 'angle':
+    case 'equal':
       return null
     case 'segment':
       return <LineShape className={`board-segment${given}`} ends={[object.from, object.to]} sheet={sheet} />

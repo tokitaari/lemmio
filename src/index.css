@@ -1680,6 +1680,102 @@ p .tex {
   fill: var(--accent);
 }
 
+/* Set square (Geodreieck) on the board: translucent body, scale in the accent colour, outer numbers in the text colour, inner in pink */
+.board-square-body {
+  fill: var(--accent);
+  fill-opacity: 0.08;
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.board-square-middle {
+  stroke: var(--accent);
+  stroke-width: 0.75;
+  stroke-dasharray: 3 3;
+}
+
+.board-square-arc,
+.board-square-tick {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.5;
+}
+
+.board-square-tick.is-ten {
+  stroke-width: 0.9;
+}
+
+.board-svg .board-square-number {
+  font-size: 6.5px;
+  fill: var(--text);
+  stroke: none;
+}
+
+.board-svg .board-square-number.is-inner {
+  font-size: 6px;
+  fill: var(--pink);
+}
+
+.board-square-center {
+  fill: var(--accent);
+}
+
+.board-square-mark {
+  stroke: var(--danger);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Lens (Lupe) below the board while the set square lies */
+.board-lens {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+  margin: 0.5rem auto 0;
+  font-family: var(--font-sans);
+}
+
+.board-lens-frame {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+}
+
+.board-lens-tick {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+
+.board-lens-number {
+  font-size: 12px;
+  fill: var(--text);
+}
+
+.board-lens-number.is-inner {
+  fill: var(--pink);
+}
+
+.board-lens-row,
+.board-lens-name {
+  font-size: 9px;
+  fill: var(--muted);
+}
+
+.board-lens-leg {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.board-lens-mark {
+  stroke: var(--danger);
+  stroke-width: 2;
+}
+
+.board-square-actions {
+  margin-top: 0.5rem;
+}
+
 /* Figures (src/components/shapes): true to scale, 1 cm = 25 px at full size (max-width set inline) */
 .shape-svg {
   display: block;
@@ -1767,6 +1863,79 @@ p .tex {
 
 .shape-letter {
   font-style: italic;
+}
+
+/* Angle marks (Winkelbögen) in AngleFigure and on the construction board: given pink, asked for and drawn in the accent colour */
+.angle-sector {
+  stroke: none;
+  fill-opacity: 0.16;
+}
+
+.angle-sector.is-given {
+  fill: var(--pink);
+}
+
+.angle-sector.is-unknown,
+.angle-sector.is-drawn {
+  fill: var(--accent);
+}
+
+.angle-arc {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.angle-mark.is-given .angle-arc {
+  stroke: var(--pink);
+}
+
+.angle-mark.is-unknown .angle-arc,
+.angle-mark.is-drawn .angle-arc {
+  stroke: var(--accent);
+}
+
+.angle-mark.is-given .angle-dot {
+  fill: var(--pink);
+}
+
+.angle-mark.is-unknown .angle-dot,
+.angle-mark.is-drawn .angle-dot {
+  fill: var(--accent);
+}
+
+.angle-text {
+  font-size: 14px;
+  fill: var(--pink);
+  pointer-events: none;
+  paint-order: stroke fill;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.angle-text.is-unknown {
+  fill: var(--accent);
+  font-weight: 700;
+}
+
+.angle-letter {
+  font-style: italic;
+}
+
+.angle-tick {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.angle-figure-segment {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.angle-figure-point {
+  fill: var(--text);
 }
 
 /* Geometry widgets (shape-sliders, shape-points): lengths, formula with numbers, note on the height */
