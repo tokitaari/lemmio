@@ -1707,13 +1707,13 @@ p .tex {
 }
 
 .board-svg .board-square-number {
-  font-size: 6.5px;
+  font-size: 6px;
   fill: var(--text);
   stroke: none;
 }
 
 .board-svg .board-square-number.is-inner {
-  font-size: 6px;
+  font-size: 5.2px;
   fill: var(--pink);
 }
 
@@ -1938,8 +1938,8 @@ p .tex {
   fill: var(--text);
 }
 
-/* Number rows of the set square and the lens: the row that starts with 0 on the leg stressed, the other faded (protractor widget) */
-.board-square-number.is-counting,
+/* Number rows of the set square and the lens: the row that starts with 0 on the leg stressed, the other faded (protractor widget).
+   On the set square itself the counting row keeps its weight (bold numbers would touch at the top of the arc). */
 .board-lens-number.is-counting,
 .board-lens-row.is-counting {
   font-weight: 700;
@@ -2032,12 +2032,12 @@ p .tex {
 }
 
 .protractor-svg .board-square-number {
-  font-size: 6.5px;
+  font-size: 6px;
   fill: var(--text);
 }
 
 .protractor-svg .board-square-number.is-inner {
-  font-size: 6px;
+  font-size: 5.2px;
   fill: var(--pink);
 }
 
