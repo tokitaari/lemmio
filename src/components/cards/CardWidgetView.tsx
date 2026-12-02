@@ -2,6 +2,7 @@ import type { CardWidget } from '../../cards'
 import AngleSumView from './AngleSumView'
 import AreaModelView from './AreaModelView'
 import BalanceView from './BalanceView'
+import ConstructionStepsView from './ConstructionStepsView'
 import DecomposeView from './DecomposeView'
 import EquationStepsView from './EquationStepsView'
 import LinePointsView from './LinePointsView'
@@ -11,6 +12,7 @@ import ShapePointsView from './ShapePointsView'
 import ShapeSlidersView from './ShapeSlidersView'
 import ShearView from './ShearView'
 import SlopeTriangleView from './SlopeTriangleView'
+import TearCornersView from './TearCornersView'
 import TermStepsView from './TermStepsView'
 import TwoLinesView from './TwoLinesView'
 import ValueTableView from './ValueTableView'
@@ -54,5 +56,9 @@ export default function CardWidgetView({ widget }: { widget: CardWidget }) {
       return <AngleSumView widget={widget} />
     case 'protractor':
       return <ProtractorView widget={widget} />
+    case 'tear-corners':
+      return <TearCornersView widget={widget} />
+    case 'construction-steps':
+      return <ConstructionStepsView widget={widget} />
   }
 }

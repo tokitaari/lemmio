@@ -1,5 +1,5 @@
 import type { Markup } from '../content/types'
-import type { Coordinates, FormRequirement, Letter, Quantity, ShapeKind, TriangleAngleName } from '../math'
+import type { Coordinates, FormRequirement, Letter, Quantity, ShapeKind, TriangleAngleName, TriangleGiven } from '../math'
 import type { PlaneWindow, Range } from '../plane'
 
 /**
@@ -43,6 +43,8 @@ export type CardWidget =
   | DecomposeWidget
   | AngleSumWidget
   | ProtractorWidget
+  | TearCornersWidget
+  | ConstructionStepsWidget
 
 /**
  * A transformation shown line by line: the start term, then `= term` per step
@@ -466,6 +468,56 @@ export interface ProtractorWidget {
 }
 
 export type ProtractorSide = 'right' | 'left'
+
+/**
+ * The corners of a triangle torn off and laid side by side at a point D of
+ * a line g below the triangle, where they form a straight angle: in three
+ * steps (tear off; α and β moved to D; γ turned by 180° into the gap),
+ * played like `decompose`. A = (0|0), B = (c|0) and C as in `angle-sum`;
+ * the pieces have the colours of `angle-sum` (α pink, β warning, γ
+ * success). At the end the line `α + β + γ = … = 180°`. Logic and checks:
+ * src/cards/tearCorners.ts.
+ */
+export interface TearCornersWidget {
+  kind: 'tear-corners'
+  /** Angles at A and B in whole degrees; every angle (also γ) at least 20°, C inside the area of `angle-sum`. */
+  angles: { α: number; β: number }
+  /** Length of AB in cm, whole or ,5, within 4…7. Default 6. */
+  c?: number
+  /** Accessible name in front of the description. Default "Ecken abreißen". */
+  label?: string
+}
+
+/**
+ * A worked construction shown step by step on the sheet of the construction
+ * board, with the steps of the math core (the same as the worked solution
+ * of the practice): a triangle from SSS, SWS or WSW (also equilateral and
+ * right-angled), the perpendicular bisector of a segment or the bisector of
+ * an angle. Lines grow, circles are drawn with their radius, the set square
+ * lies at an angle being drawn; played like `term-steps`. Logic and checks:
+ * src/cards/constructionSteps.ts.
+ */
+export interface ConstructionStepsWidget {
+  kind: 'construction-steps'
+  construction: ConstructionStepsSpec
+  /** Accessible name in front of the description of the sheet. Default "Konstruktion". */
+  label?: string
+}
+
+/**
+ * What is constructed, with the data of the builders of the math core:
+ * - `triangle`: exactly three elements (SSS, SWS or WSW), lengths in cm
+ *   whole or ,5, angles in whole degrees, e.g. `{ c: 6, b: 5, a: 4 }`; the
+ *   triangle must fit on the sheet (`buildTriangleConstructionTask`)
+ * - `perpendicular-bisector`: segment AB of `length` cm (whole or ,5, 3…8)
+ *   in `direction` (whole degrees, default 0)
+ * - `angle-bisector`: angle of `value` whole degrees (30…150) whose first
+ *   leg points in `direction` (default 0)
+ */
+export type ConstructionStepsSpec =
+  | { kind: 'triangle'; given: TriangleGiven }
+  | { kind: 'perpendicular-bisector'; length: number; direction?: number }
+  | { kind: 'angle-bisector'; value: number; direction?: number }
 
 export type CardQuestion = ChoiceQuestion | TermQuestion
 

@@ -338,6 +338,24 @@ describe('geometry widgets', () => {
     expect(validateDeck(fine)).toEqual([])
     expect(deckLatex(fine)).toEqual([])
   })
+
+  it('reports the problems of tear-corners and construction-steps with the card and typesets nothing for them', () => {
+    const tear = card({ id: 'ecken', widget: { kind: 'tear-corners', angles: { α: 100, β: 65 } } })
+    const steps = card({
+      id: 'konstruktion',
+      widget: { kind: 'construction-steps', construction: { kind: 'triangle', given: { a: 4, b: 5, α: 30 } } },
+    })
+    expect(validateDeck(deckOf(tear, steps))).toEqual([
+      'card "ecken": tear-corners: every angle (also γ = 15°) must be at least 20°',
+      'card "konstruktion": construction-steps: only SSS, SWS and WSW are constructed (got SSW)',
+    ])
+    const fine = deckOf(
+      card({ id: 'ecken', widget: { kind: 'tear-corners', angles: { α: 50, β: 60 } } }),
+      card({ id: 'konstruktion', widget: { kind: 'construction-steps', construction: { kind: 'angle-bisector', value: 70 } } }),
+    )
+    expect(validateDeck(fine)).toEqual([])
+    expect(deckLatex(fine)).toEqual([])
+  })
 })
 
 describe('demo deck', () => {

@@ -7,12 +7,12 @@ import {
   describeDecomposeFrame,
   type DecomposePiece,
   type DecomposeWidget,
-  type PieceMotion,
 } from '../../cards'
 import { animate, DURATION, EASING, ENTER, useSequencePlayer } from '../../motion'
-import { layoutShape, PX_PER_UNIT, SHAPE_UNIT, shapeToView, shapeViewBox, svgPoints } from '../../shapes'
+import { layoutShape, PX_PER_UNIT, shapeToView, shapeViewBox, svgPoints } from '../../shapes'
 import ShapeDrawing from '../shapes/ShapeDrawing'
 import Tex from '../Tex'
+import { pieceKeyframes } from './pieceMotion'
 
 /** Pause between two steps while playing; longer than a move, so each one settles. */
 const STEP_PAUSE = 1400
@@ -22,29 +22,6 @@ const STAGGER = 120
 
 /** Where the name M sits next to the centre of a rotation, in cm. */
 const CENTER_NAME = { dx: 0.3, dy: 0.35 } as const
-
-/**
- * Keyframes from the place of the piece in the frame before to its place now
- * (convention of src/motion: the last keyframe is the resting style). A turn
- * about M is written as translate · rotate · translate, so it turns about M
- * on the way and not about the origin.
- */
-function pieceKeyframes(motion: PieceMotion): Keyframe[] {
-  switch (motion.kind) {
-    case 'appear':
-      return [...ENTER.fade]
-    case 'translate': {
-      const x = motion.by[0] * SHAPE_UNIT
-      const y = -motion.by[1] * SHAPE_UNIT
-      return [{ transform: `translate(${-x}px, ${-y}px)` }, { transform: 'none' }]
-    }
-    case 'rotate': {
-      const m = shapeToView(motion.about)
-      const around = (deg: number) => `translate(${m.x}px, ${m.y}px) rotate(${deg}deg) translate(${-m.x}px, ${-m.y}px)`
-      return [{ transform: around(-180) }, { transform: around(0) }]
-    }
-  }
-}
 
 function pieceClass(piece: DecomposePiece): string {
   return ['decompose-piece', `is-${piece.tone}`, piece.faded ? 'is-faded' : ''].filter(Boolean).join(' ')

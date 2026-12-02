@@ -4,6 +4,7 @@ import { angleSumProblems } from './angleSum'
 import { areaModelProblems, areaModelTerms, buildAreaModel } from './areaModel'
 import { balanceProblems, balanceTerms, buildBalance } from './balance'
 import { termQuestionKey } from './deck'
+import { constructionStepsProblems } from './constructionSteps'
 import { buildDecompose, decomposeLatex, decomposeProblems } from './decompose'
 import { buildEquationSteps, equationStepsLatex, equationStepsProblems, equationStepsTerms } from './equationSteps'
 import { buildLinePoints, linePointsLatex, linePointsProblems } from './linePoints'
@@ -15,6 +16,7 @@ import { buildShapePoints, shapePointsLatex, shapePointsProblems } from './shape
 import { buildShapeSliders, shapeSlidersLatex, shapeSlidersProblems } from './shapeSliders'
 import { buildShear, shearLatex, shearProblems } from './shear'
 import { CARD_ID, DECK_ID } from './storage'
+import { tearCornersProblems } from './tearCorners'
 import { buildTwoLines, twoLinesLatex, twoLinesProblems } from './twoLines'
 import type { Card, CardQuestion, CardWidget, Deck } from './types'
 
@@ -91,6 +93,10 @@ function widgetProblems(widget: CardWidget): string[] {
       return angleSumProblems(widget)
     case 'protractor':
       return protractorProblems(widget)
+    case 'tear-corners':
+      return tearCornersProblems(widget)
+    case 'construction-steps':
+      return constructionStepsProblems(widget)
   }
 }
 
