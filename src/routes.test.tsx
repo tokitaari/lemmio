@@ -125,20 +125,25 @@ describe('Routing and layout', () => {
 
   it('serves the figure demo in the dev server', async () => {
     renderAt('/dev/figuren')
-    // The lazy route builds 21 figures and two grids; under a full parallel test run it takes longer than 1 s.
+    // The lazy route builds 21 figures, 16 angle figures and two grids; under a full parallel test run it takes longer than 1 s.
     expect(await screen.findByRole('heading', { level: 1, name: 'Figuren-Demo' }, { timeout: 10_000 })).toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: /^(Parallelogramm|Dreieck|Raute|Trapez) [A-D]+:/ })).toHaveLength(21)
     expect(screen.getAllByRole('group', { name: /Gitter, 12 mal 10 Kästchen/ })).toHaveLength(2)
+    expect(document.querySelectorAll('svg.angle-figure')).toHaveLength(16)
     expect(screen.getByRole('slider', { name: 'Punkt F' })).toBeInTheDocument()
   }, 20_000)
 
   it('serves the construction board demo in the dev server', async () => {
     renderAt('/dev/konstruktion')
-    // Lazy route with four boards; under a full parallel test run it takes longer than 1 s.
+    // Lazy route with eleven boards; under a full parallel test run it takes longer than 1 s.
     expect(await screen.findByRole('heading', { level: 1, name: 'Konstruktions-Demo' }, { timeout: 10_000 })).toBeInTheDocument()
-    expect(screen.getAllByRole('application', { name: /Konstruktionsblatt, 12 mal 10 cm/ })).toHaveLength(4)
-    expect(screen.getAllByRole('radio', { name: 'Zirkel' })).toHaveLength(4)
-    expect(screen.getByText('Prüfung: Noch ohne Namen: B, C.')).toBeInTheDocument()
+    expect(screen.getAllByRole('application', { name: /Konstruktionsblatt, 12 mal 10 cm/ })).toHaveLength(11)
+    // The two measuring boards offer only the set square.
+    expect(screen.getAllByRole('radio', { name: 'Zirkel' })).toHaveLength(9)
+    expect(screen.getAllByRole('radio', { name: 'Geodreieck' })).toHaveLength(11)
+    expect(screen.getAllByText('Prüfung: Noch ohne Namen: B, C.')).toHaveLength(3)
+    expect(screen.getByText('Prüfung: Noch ohne Namen: A, B.')).toBeInTheDocument()
+    expect(screen.getAllByText('Prüfung: Noch kein Strahl von S gezeichnet.')).toHaveLength(2)
   }, 20_000)
 
   it('shows "not found" for nested unknown paths', () => {

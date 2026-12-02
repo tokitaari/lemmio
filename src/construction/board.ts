@@ -8,10 +8,12 @@ import {
   sameLength,
   sameLineDirection,
   samePoint,
+  type AngleName,
   type ConstructionFigure,
   type Curve,
   type Pt,
 } from '../math'
+import { figureAngleSpecs, type AngleTone } from '../shapes'
 
 /** Size of the sheet in cm; the board shows 0 ≤ x ≤ width, 0 ≤ y ≤ height (y pointing up). */
 export interface Sheet {
@@ -26,6 +28,11 @@ export const SHEET: Sheet = CONSTRUCTION_SHEET
  * Something on the sheet. `given` objects come from the task's figure and
  * cannot be undone or cleared. Coordinates in cm, directions in degrees
  * counterclockwise from "to the right".
+ *
+ * Besides points and curves there are marks without snap points: an `angle`
+ * mark (Winkelbogen) at `at` from `from` counterclockwise through `sweep`
+ * degrees, given by the figure ("α = 70°", "α = ?") or drawn with the set
+ * square together with a ray; and `equal` ticks on segments of the figure.
  */
 export type BoardObject =
   | { readonly id: string; readonly kind: 'point'; readonly name: string; readonly at: Pt; readonly given: boolean }
@@ -33,21 +40,41 @@ export type BoardObject =
   | { readonly id: string; readonly kind: 'line'; readonly through: readonly [Pt, Pt]; readonly given: boolean }
   | { readonly id: string; readonly kind: 'ray'; readonly origin: Pt; readonly direction: number; readonly given: boolean }
   | { readonly id: string; readonly kind: 'circle'; readonly center: Pt; readonly radius: number; readonly given: boolean }
+  | {
+      readonly id: string
+      readonly kind: 'angle'
+      readonly at: Pt
+      readonly from: number
+      readonly sweep: number
+      readonly tone: AngleTone
+      readonly name?: AngleName
+      readonly value?: number
+      readonly given: boolean
+    }
+  | { readonly id: string; readonly kind: 'equal'; readonly segments: readonly (readonly [Pt, Pt])[]; readonly given: boolean }
 
 export type BoardPoint = Extract<BoardObject, { kind: 'point' }>
 
-/** Objects that are curves (everything but named points). */
-export type BoardCurve = Exclude<BoardObject, { kind: 'point' }>
+/** Objects that are curves (not named points, angle marks or equal ticks). */
+export type BoardCurve = Exclude<BoardObject, { kind: 'point' | 'angle' | 'equal' }>
+
+/** Marks without snap points. */
+export type BoardMark = Extract<BoardObject, { kind: 'angle' | 'equal' }>
 
 /**
  * What a tool is about to add: a segment (ruler), a line through two points,
- * a circle (compass), a ray (set square, from sub-task 3) or a name for a
- * point.
+ * a circle (compass), a ray (set square, with the angle mark `arc` between it
+ * and the leg on the zero edge) or a name for a point.
  */
 export type Draft =
   | { readonly kind: 'segment'; readonly from: Pt; readonly to: Pt }
   | { readonly kind: 'line'; readonly through: readonly [Pt, Pt] }
-  | { readonly kind: 'ray'; readonly origin: Pt; readonly direction: number }
+  | {
+      readonly kind: 'ray'
+      readonly origin: Pt
+      readonly direction: number
+      readonly arc?: { readonly from: number; readonly sweep: number }
+    }
   | { readonly kind: 'circle'; readonly center: Pt; readonly radius: number }
   | { readonly kind: 'point'; readonly name: string; readonly at: Pt }
 
@@ -74,8 +101,9 @@ export function onSheet(p: Pt, sheet: Sheet): boolean {
 }
 
 /**
- * A board with the figure of a task: its named points and the segments
- * between them, all given. Without a figure the sheet is empty.
+ * A board with the figure of a task: its named points, the segments between
+ * them, its angle marks and equal ticks, all given. Without a figure the
+ * sheet is empty.
  */
 export function createBoard(figure?: ConstructionFigure, sheet: Sheet = SHEET): BoardState {
   const objects: BoardObject[] = []
@@ -88,14 +116,35 @@ export function createBoard(figure?: ConstructionFigure, sheet: Sheet = SHEET): 
       const to = figure.points[q]
       if (from && to) objects.push({ id: `given-${p}${q}`, kind: 'segment', from, to, given: true })
     }
+    figureAngleSpecs(figure).forEach((spec, i) => {
+      objects.push({
+        id: `given-angle-${i}`,
+        kind: 'angle',
+        at: spec.at,
+        from: spec.from,
+        sweep: spec.sweep,
+        tone: spec.tone,
+        ...(spec.name ? { name: spec.name } : {}),
+        ...(spec.value !== undefined ? { value: spec.value } : {}),
+        given: true,
+      })
+    })
+    const equal = figure.equal.flatMap(([p, q]) => {
+      const from = figure.points[p]
+      const to = figure.points[q]
+      return from && to ? [[from, to] as const] : []
+    })
+    if (equal.length > 0) objects.push({ id: 'given-equal', kind: 'equal', segments: equal, given: true })
   }
   return { sheet, objects, past: [], drawn: 0 }
 }
 
-/** The curve of an object for intersections; null for points. */
+/** The curve of an object for intersections; null for points and marks. */
 export function curveOf(object: BoardObject): Curve | null {
   switch (object.kind) {
     case 'point':
+    case 'angle':
+    case 'equal':
       return null
     case 'segment':
       return { kind: 'segment', from: object.from, to: object.to }
@@ -188,7 +237,11 @@ function problemOf(state: BoardState, draft: Draft): RejectReason | null {
   return state.objects.some((o) => isDuplicate(o, draft)) ? 'duplicate' : null
 }
 
-/** Adds a drawn object (or names a point); rejects degenerate, off-sheet and duplicate ones. */
+/**
+ * Adds a drawn object (or names a point); rejects degenerate, off-sheet and
+ * duplicate ones. A ray with an arc adds the ray and its angle mark in one
+ * change (one "Rückgängig" removes both); `object` is the ray.
+ */
 export function addToBoard(state: BoardState, draft: Draft): AddResult {
   const reason = problemOf(state, draft)
   if (reason) return { kind: 'rejected', reason }
@@ -203,10 +256,14 @@ export function addToBoard(state: BoardState, draft: Draft): AddResult {
           : draft.kind === 'ray'
             ? { id, kind: 'ray', origin: draft.origin, direction: draft.direction, given: false }
             : { id, kind: 'circle', center: draft.center, radius: draft.radius, given: false }
+  const added: BoardObject[] = [object]
+  if (draft.kind === 'ray' && draft.arc) {
+    added.push({ id: `${id}-angle`, kind: 'angle', at: draft.origin, from: draft.arc.from, sweep: draft.arc.sweep, tone: 'drawn', given: false })
+  }
   return {
     kind: 'added',
     object,
-    state: { ...state, objects: [...state.objects, object], past: [...state.past, state.objects], drawn: state.drawn + 1 },
+    state: { ...state, objects: [...state.objects, ...added], past: [...state.past, state.objects], drawn: state.drawn + 1 },
   }
 }
 

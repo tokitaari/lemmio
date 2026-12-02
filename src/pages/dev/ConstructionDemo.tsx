@@ -3,22 +3,28 @@ import ConstructionBoard from '../../components/construction/ConstructionBoard'
 import { createBoard, drawnObjects, pointNamed, type BoardObject, type BoardState } from '../../construction'
 import {
   buildAngleBisectorTask,
+  buildDrawAngleTask,
+  buildMeasureAngleTask,
   buildPerpendicularBisectorTask,
   buildTriangleConstructionTask,
   checkAngleBisector,
   checkConstructedTriangle,
+  checkDrawnAngle,
   checkPerpendicularBisector,
   polarPoint,
   pt,
   type BisectorCheckResult,
   type ConstructionTask,
   type Pt,
+  type VertexName,
 } from '../../math'
 
 /**
  * Demo of the construction board at /dev/konstruktion, for checking it in
  * both themes and at 360 px. Like /dev/karten it exists only in the dev
  * server. Each board shows below it what the checks of the math core say.
+ * Since sub-task 3 with the set square: measuring (read only), drawing
+ * angles, and triangles from SWS, WSW and with a right angle.
  */
 export default function ConstructionDemo() {
   return (
@@ -28,10 +34,17 @@ export default function ConstructionDemo() {
         Nur im Dev-Server sichtbar. Werkzeug wählen, dann an einem Punkt oder Schnittpunkt beginnen: ziehen oder zweimal
         tippen. Mit der Tastatur: Blatt anwählen, Pfeiltasten und Enter.
       </p>
-      <Triangle />
+      <Triangle task={TRIANGLE} id="sss" title="Dreieck aus a = 4 cm, b = 5 cm, c = 6 cm (SSS)" />
       <PerpendicularBisector />
       <AngleBisector />
       <FreeSheet />
+      <Measure task={MEASURE_ACUTE} id="messen-spitz" title="Winkel messen: spitz" />
+      <Measure task={MEASURE_REFLEX} id="messen-ueberstumpf" title="Winkel messen: überstumpf" />
+      <DrawAngle task={DRAW_OBTUSE} id="zeichnen-stumpf" title="Winkel zeichnen: 130°" />
+      <DrawAngle task={DRAW_REFLEX} id="zeichnen-ueberstumpf" title="Winkel zeichnen: überstumpf (300°)" />
+      <Triangle task={SWS} id="sws" title="Dreieck aus b = 5 cm, c = 6 cm, α = 50° (SWS)" />
+      <Triangle task={WSW} id="wsw" title="Dreieck aus c = 6 cm, α = 50°, β = 60° (WSW)" />
+      <Triangle task={RIGHT} id="rechtwinklig" title="Rechtwinklig: γ = 90°, a = 4 cm, b = 3 cm" />
     </>
   )
 }
@@ -51,13 +64,21 @@ function expectKind<K extends ConstructionTask['kind']>(task: ConstructionTask, 
 }
 
 const TRIANGLE = expectKind(buildTriangleConstructionTask({ a: 4, b: 5, c: 6 }), 'construct-triangle')
+const SWS = expectKind(buildTriangleConstructionTask({ b: 5, c: 6, α: 50 }), 'construct-triangle')
+const WSW = expectKind(buildTriangleConstructionTask({ c: 6, α: 50, β: 60 }), 'construct-triangle')
+const RIGHT = expectKind(buildTriangleConstructionTask({ a: 4, b: 3, γ: 90 }), 'construct-triangle')
+const MEASURE_ACUTE = expectKind(buildMeasureAngleTask(47, 20), 'measure-angle')
+const MEASURE_REFLEX = expectKind(buildMeasureAngleTask(250, 30), 'measure-angle')
+const DRAW_OBTUSE = expectKind(buildDrawAngleTask(130, 25), 'draw-angle')
+const DRAW_REFLEX = expectKind(buildDrawAngleTask(300, 200), 'draw-angle')
+const VERTICES: readonly VertexName[] = ['A', 'B', 'C']
 const PERPENDICULAR = expectKind(buildPerpendicularBisectorTask(6, 20), 'perpendicular-bisector')
 const BISECTOR = expectKind(buildAngleBisectorTask(70, 15), 'angle-bisector')
 
 /** Two points of the last line, segment or ray the learner drew. */
 function lastLine(state: BoardState): readonly [Pt, Pt] | null {
   const found = drawnObjects(state)
-    .filter((o): o is Exclude<BoardObject, { kind: 'point' | 'circle' }> => o.kind !== 'point' && o.kind !== 'circle')
+    .filter((o): o is Extract<BoardObject, { kind: 'segment' | 'line' | 'ray' }> => o.kind === 'segment' || o.kind === 'line' || o.kind === 'ray')
     .at(-1)
   if (!found) return null
   if (found.kind === 'segment') return [found.from, found.to]
@@ -78,10 +99,11 @@ function bisectorText(result: BisectorCheckResult, what: string): string {
   }
 }
 
-/** SSS from A: c = 6 cm, b = 5 cm, a = 4 cm; the learner names B and C. */
-function Triangle() {
-  const [state, setState] = useState(() => createBoard(TRIANGLE.figure))
-  const result = checkConstructedTriangle(TRIANGLE.given, {
+/** A triangle from SSS, SWS or WSW; the learner names the two vertices that are not given. */
+function Triangle({ task, id, title }: { task: Extract<ConstructionTask, { kind: 'construct-triangle' }>; id: string; title: string }) {
+  const [state, setState] = useState(() => createBoard(task.figure))
+  const names = VERTICES.filter((v) => v !== task.start.vertex)
+  const result = checkConstructedTriangle(task.given, {
     A: pointNamed(state, 'A'),
     B: pointNamed(state, 'B'),
     C: pointNamed(state, 'C'),
@@ -98,9 +120,9 @@ function Triangle() {
               .map((e) => e.element)
               .join(', ')}.`
   return (
-    <Section id="sss" title="Dreieck aus a = 4 cm, b = 5 cm, c = 6 cm (SSS)">
-      <p>{TRIANGLE.instruction}</p>
-      <ConstructionBoard state={state} onChange={setState} pointNames={['B', 'C']} label="Dreieck SSS" />
+    <Section id={id} title={title}>
+      <p>{task.instruction}</p>
+      <ConstructionBoard state={state} onChange={setState} pointNames={names} label={title} />
       <figcaption className="area-caption">Prüfung: {text}</figcaption>
     </Section>
   )
@@ -125,6 +147,46 @@ function AngleBisector() {
     <Section id="winkelhalbierende" title="Winkelhalbierende">
       <p>{BISECTOR.instruction}</p>
       <ConstructionBoard state={state} onChange={setState} label="Winkelhalbierende" />
+      <figcaption className="area-caption">Prüfung: {text}</figcaption>
+    </Section>
+  )
+}
+
+/** Measuring with the set square (read only); the value to read is shown below as the check. */
+function Measure({ task, id, title }: { task: Extract<ConstructionTask, { kind: 'measure-angle' }>; id: string; title: string }) {
+  const [state, setState] = useState(() => createBoard(task.figure))
+  return (
+    <Section id={id} title={title}>
+      <p>{task.instruction}</p>
+      <ConstructionBoard state={state} onChange={setState} tools={['set-square']} setSquare="read" label={title} />
+      <figcaption className="area-caption">Lösung: α = {task.value}°.</figcaption>
+    </Section>
+  )
+}
+
+/** The last ray the learner drew from the vertex, as the end of the second leg. */
+function lastLeg(state: BoardState, vertex: Pt): Pt | null {
+  const ray = drawnObjects(state)
+    .filter((o): o is Extract<BoardObject, { kind: 'ray' }> => o.kind === 'ray')
+    .at(-1)
+  if (ray && Math.hypot(ray.origin.x - vertex.x, ray.origin.y - vertex.y) < 1e-6) return polarPoint(ray.origin, 4, ray.direction)
+  return null
+}
+
+/** Drawing an angle at S on SP with the set square; checked with checkDrawnAngle. */
+function DrawAngle({ task, id, title }: { task: Extract<ConstructionTask, { kind: 'draw-angle' }>; id: string; title: string }) {
+  const [state, setState] = useState(() => createBoard(task.figure))
+  const result = checkDrawnAngle(task, lastLeg(state, task.vertex))
+  const text =
+    result.kind === 'correct'
+      ? 'Der Winkel stimmt.'
+      : result.kind === 'missing'
+        ? 'Noch kein Strahl von S gezeichnet.'
+        : `Nicht ok: gemessen ${String(result.measured).replace('.', ',')}°${result.mistake === 'other-scale' ? ' (andere Skala?)' : ''}.`
+  return (
+    <Section id={id} title={title}>
+      <p>{task.instruction}</p>
+      <ConstructionBoard state={state} onChange={setState} label={title} />
       <figcaption className="area-caption">Prüfung: {text}</figcaption>
     </Section>
   )

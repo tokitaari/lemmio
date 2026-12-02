@@ -19,7 +19,7 @@ export function applyDraft(state: BoardState, draft: Draft): BoardChange {
   return {
     state: result.state,
     added: result.object,
-    message: addedText(result.state, result.object, Math.max(0, after - before)),
+    message: `${addedText(result.state, result.object, Math.max(0, after - before))}${draft.kind === 'ray' && draft.arc ? ' Mit Winkelbogen.' : ''}`,
   }
 }
 

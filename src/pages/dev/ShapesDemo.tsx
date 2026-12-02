@@ -1,14 +1,24 @@
 import { useState, type ReactNode } from 'react'
 import CoordinatePlane, { type PlanePointItem, type PlanePolygonItem } from '../../components/plane/CoordinatePlane'
+import AngleFigure from '../../components/shapes/AngleFigure'
 import ShapeDrawing from '../../components/shapes/ShapeDrawing'
 import ShapeFigure from '../../components/shapes/ShapeFigure'
 import {
+  buildAngleBisectorTask,
   buildAreaTask,
+  buildEquilateralAngleTask,
+  buildExteriorAngleTask,
   buildFigure,
+  buildIsoscelesTask,
+  buildMeasureAngleTask,
+  buildSupplementaryTask,
+  buildThirdAngleTask,
+  buildVerticalAngleTask,
   buildPerimeterTask,
   buildReverseTask,
   GEOMETRY_WINDOW,
   toLength,
+  type ConstructionTask,
   type GeometryTask,
   type TaskFigure,
   type Vec,
@@ -25,7 +35,7 @@ export default function ShapesDemo() {
   return (
     <>
       <h1>Figuren-Demo</h1>
-      <p className="lead">Nur im Dev-Server sichtbar. Alle Figuren sind maßstäblich: 1 cm ist überall gleich groß.</p>
+      <p className="lead">Nur im Dev-Server sichtbar. Alle Figuren sind maßstäblich: 1 cm ist überall gleich groß. Die Winkelfiguren sind winkeltreu.</p>
       {GROUPS.map((group) => (
         <section key={group.id} aria-labelledby={group.id} className="panel">
           <h2 id={group.id}>{group.title}</h2>
@@ -36,6 +46,14 @@ export default function ShapesDemo() {
           ))}
         </section>
       ))}
+      <section aria-labelledby="winkel" className="panel">
+        <h2 id="winkel">Winkel</h2>
+        {ANGLE_ITEMS.map((entry) => (
+          <Figure key={entry.title} title={entry.title}>
+            <AngleFigure figure={entry.task.figure} />
+          </Figure>
+        ))}
+      </section>
       <GridHeight />
       <GridAttempt />
     </>
@@ -110,6 +128,27 @@ const GROUPS: DemoGroup[] = [
       item('Rückwärts: c gesucht', buildReverseTask('trapezoid', { a: 6, c: 4, h: 3 }, 'c')),
     ],
   },
+]
+
+// ---- Angle figures (unit 5): all figures of the angle calculations, measuring and the angle bisector
+
+const ANGLE_ITEMS: { title: string; task: ConstructionTask }[] = [
+  { title: 'Dritter Winkel: α = 50°, β = 60°', task: buildThirdAngleTask({ α: 50, β: 60 }) },
+  { title: 'Flach: α = 15°, β = 35°, γ = 130°', task: buildThirdAngleTask({ α: 15, β: 35 }) },
+  { title: 'Rechtwinklig: α = 90°, β = 35°', task: buildThirdAngleTask({ α: 90, β: 35 }) },
+  { title: 'Rechtwinklig: γ = 90°, α = 20°', task: buildThirdAngleTask({ γ: 90, α: 20 }) },
+  { title: 'Gleichschenklig: Basiswinkel 70°', task: buildIsoscelesTask({ base: 70 }) },
+  { title: 'Gleichschenklig: Spitze 140°', task: buildIsoscelesTask({ apex: 140 }) },
+  { title: 'Gleichseitig: β gesucht', task: buildEquilateralAngleTask('β') },
+  { title: 'Außenwinkel: α = 50°, β = 60°', task: buildExteriorAngleTask({ α: 50, β: 60 }) },
+  { title: 'Außenwinkel rückwärts: α = 40°, δ = 110°', task: buildExteriorAngleTask({ α: 40, δ: 110 }) },
+  { title: 'Nebenwinkel: α = 50°', task: buildSupplementaryTask({ α: 50 }) },
+  { title: 'Scheitelwinkel: α = 50°, γ gesucht', task: buildVerticalAngleTask('α', 50, 'γ') },
+  { title: 'Scheitelwinkel: β = 20°, α gesucht', task: buildVerticalAngleTask('β', 20, 'α') },
+  { title: 'Messen: spitz (47°)', task: buildMeasureAngleTask(47, 20) },
+  { title: 'Messen: stumpf (125°)', task: buildMeasureAngleTask(125, 200) },
+  { title: 'Messen: überstumpf (250°)', task: buildMeasureAngleTask(250, 30) },
+  { title: 'Winkelhalbierende: α = 70°', task: buildAngleBisectorTask(70, 15) },
 ]
 
 // ---- Grid without axes
