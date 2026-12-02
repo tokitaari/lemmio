@@ -37,6 +37,14 @@ const POINT_RADIUS = 0.12
 /** Distances of label candidates along the bisector (inside, near) and beyond the vertex (outside). */
 const INSIDE_STEPS = 8
 const OUTSIDE_STEPS = 7
+/**
+ * Beyond the vertex the label leaves room for the vertex name, which wants
+ * the same direction (away from both legs): a name box reaches at most
+ * about 0,96 cm from its point there, so the label starts 1,1 cm out.
+ * Closer, the name of an apex could find no free place (e.g. the apex C of
+ * an isosceles triangle with the label "γ = 90°" right above it).
+ */
+const OUTSIDE_GAP = 1.1
 /** Far candidates along the bisector reach 4 cm behind the arc (beyond the legs of a small figure). */
 const FAR_STEPS = 21
 const STEP = 0.2
@@ -344,7 +352,7 @@ function angleCandidates(arc: Omit<AngleMarkLayout, 'label'>, lines: LabelObstac
   const inside = (k: number): Candidate => ({ direction: bisector, gap: arc.radius + LABEL_GAP + k * STEP, outside: false })
   const list: Candidate[] = []
   for (let k = 0; k < INSIDE_STEPS; k++) list.push(inside(k))
-  for (let k = 0; k < OUTSIDE_STEPS; k++) list.push({ direction: bisector + 180, gap: LABEL_GAP + 0.1 + k * STEP, outside: true })
+  for (let k = 0; k < OUTSIDE_STEPS; k++) list.push({ direction: bisector + 180, gap: OUTSIDE_GAP + k * STEP, outside: true })
   for (let k = INSIDE_STEPS; k < FAR_STEPS; k++) list.push(inside(k))
   for (const gap of RING_GAPS) {
     for (let off = 15; off <= 165; off += 15) {

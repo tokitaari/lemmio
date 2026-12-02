@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildAngleBisectorTask,
   buildEquilateralAngleTask,
+  buildIsoscelesTask,
   buildMeasureAngleTask,
   buildSupplementaryTask,
   buildThirdAngleTask,
@@ -165,6 +166,9 @@ describe('angle figures', () => {
         expectReadable(task.figure, task.key)
       }
     }
+    // Apex labels above the apex leave room for its name (failed before with γ = 90° above C).
+    for (const apex of [20, 40, 90, 100, 140]) expectReadable(buildIsoscelesTask({ apex }).figure, `isosceles apex ${apex}`)
+    for (const base of [20, 45, 85]) expectReadable(buildIsoscelesTask({ base }).figure, `isosceles base ${base}`)
     for (const value of [30, 70, 110, 150]) expectReadable(buildAngleBisectorTask(value, 40).figure, `bisector ${value}`)
     for (const value of [10, 89, 91, 170, 190, 350]) expectReadable(buildMeasureAngleTask(value, 75).figure, `measure ${value}`)
   })
