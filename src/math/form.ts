@@ -25,6 +25,8 @@ export type FormHintCode =
   | 'decimal-result'
   | 'missing-calculation'
   | 'not-substituted-only'
+  // Angles (src/math/construction)
+  | 'whole-degrees'
 
 export interface FormHint {
   code: FormHintCode
@@ -62,6 +64,7 @@ const MESSAGES: Record<FormHintCode, string> = {
   'decimal-result': 'Gib das Ergebnis als Dezimalzahl an, z. B. 7,5 statt 15/2.',
   'missing-calculation': 'Schreibe die Rechnung dazu, z. B. A = g · h = 6 · 4 = 24.',
   'not-substituted-only': 'Setze zuerst nur die bekannten Zahlen in die Formel ein. Umformen kommt danach.',
+  'whole-degrees': 'Gib den Winkel in ganzen Grad an, z. B. 47°.',
 }
 
 /** Order in which problems are reported when several apply. */
