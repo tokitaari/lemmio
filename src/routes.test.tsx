@@ -132,6 +132,15 @@ describe('Routing and layout', () => {
     expect(screen.getByRole('slider', { name: 'Punkt F' })).toBeInTheDocument()
   }, 20_000)
 
+  it('serves the construction board demo in the dev server', async () => {
+    renderAt('/dev/konstruktion')
+    // Lazy route with four boards; under a full parallel test run it takes longer than 1 s.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Konstruktions-Demo' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.getAllByRole('application', { name: /Konstruktionsblatt, 12 mal 10 cm/ })).toHaveLength(4)
+    expect(screen.getAllByRole('radio', { name: 'Zirkel' })).toHaveLength(4)
+    expect(screen.getByText('Prüfung: Noch ohne Namen: B, C.')).toBeInTheDocument()
+  }, 20_000)
+
   it('shows "not found" for nested unknown paths', () => {
     renderAt('/a/b/c/d')
     expect(screen.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeInTheDocument()

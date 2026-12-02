@@ -1,0 +1,467 @@
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  aimCursor,
+  applyDraft,
+  BOARD_TOOLS,
+  boardDescription,
+  boardKey,
+  canUndo,
+  clearChange,
+  clipLineToSheet,
+  clipRayToSheet,
+  cursorAnchor,
+  cursorDraft,
+  cursorText,
+  drawnObjects,
+  KEYBOARD_HELP,
+  keyStep,
+  nameDraft,
+  nearestSnap,
+  nextPointName,
+  objectText,
+  previewLabel,
+  rulerEnd,
+  snapPoints,
+  START_CURSOR,
+  startCursor,
+  stepHint,
+  TOOL_LABELS,
+  undoChange,
+  type BoardCursor,
+  type BoardObject,
+  type BoardState,
+  type BoardTool,
+  type Draft,
+  type Sheet,
+} from '../../construction'
+import { distanceBetween, polarPoint, samePoint, type Pt } from '../../math'
+
+export interface ConstructionBoardProps {
+  /** The board; the caller keeps it (e.g. `createBoard(task.figure)`) and stores every change from `onChange`. */
+  state: BoardState
+  onChange: (state: BoardState) => void
+  /** Tools in the radio group; by default all, the name tool only with `pointNames`. */
+  tools?: readonly BoardTool[]
+  /** Names the learner may give to snap points, in order, e.g. ["C"]. */
+  pointNames?: readonly string[]
+  /** Accessible name in front of the sheet description. */
+  label?: string
+}
+
+/** SVG units per cm (like the coordinate plane and the figures). */
+const SCALE = 20
+
+/** Space around the sheet in SVG units, for names at the edge. */
+const MARGIN = 12
+
+/** Snap radius on the screen in px (the hit circle of the points on the coordinate plane). */
+const SNAP_PX = 22
+
+/** A press that moves less than this (in cm) is a tap, not a drag. */
+const TAP_SLACK = 0.3
+
+/** Spacing of the squared paper in cm. */
+const GRID_STEP = 0.5
+
+const MISSED_TEXT = 'Beginne an einem Punkt oder Schnittpunkt.'
+
+interface Gesture {
+  pointerId: number
+  /** Where the press started, in cm. */
+  origin: Pt
+  moved: boolean
+  /** True if the press happened in the second step (tap on the end). */
+  second: boolean
+}
+
+function toView(p: Pt, sheet: Sheet): { x: number; y: number } {
+  return { x: p.x * SCALE + 0, y: (sheet.height - p.y) * SCALE + 0 }
+}
+
+function gridValues(max: number): number[] {
+  const values: number[] = []
+  for (let i = 0; i * GRID_STEP <= max + 1e-9; i++) values.push(i * GRID_STEP)
+  return values
+}
+
+/** The cursor after a draft was drawn: back to choosing, at the end, target or center. */
+function afterDraw(cursor: BoardCursor): BoardCursor {
+  if (cursor.step === 'ruler') return { step: 'choose', at: rulerEnd(cursor) ?? cursor.start }
+  if (cursor.step === 'line') return { step: 'choose', at: cursor.target ?? cursor.start }
+  return { step: 'choose', at: cursorAnchor(cursor) }
+}
+
+/**
+ * Construction board: a sheet of 12 × 10 cm on squared paper (0,5 cm)
+ * without axes, with ruler (segments), lines through two points, compass
+ * (full circles, cut at the edge of the sheet) and names for points.
+ *
+ * Every tool starts on a snap point (named points, ends of segments,
+ * intersections). Pointer: drag from the snap point, or tap it and then tap
+ * the end; segments snap to 0,5 cm and 1° or end on a snap point, radii snap
+ * to 0,5 cm. Keyboard: the sheet is one focusable element (see
+ * KEYBOARD_HELP); every step is announced in a live region, and a hidden
+ * list names everything on the sheet.
+ *
+ * Controlled: the caller keeps the `BoardState`; tool and cursor are the
+ * board's own. Nothing is animated.
+ */
+export default function ConstructionBoard({ state, onChange, tools, pointNames = [], label }: ConstructionBoardProps) {
+  const toolList = tools ?? BOARD_TOOLS.filter((t) => t !== 'name' || pointNames.length > 0)
+  const [tool, setTool] = useState<BoardTool>(toolList[0] ?? 'ruler')
+  const [cursor, setCursor] = useState<BoardCursor>(START_CURSOR)
+  const [hover, setHover] = useState<Pt | null>(null)
+  const [focused, setFocused] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+  const svgRef = useRef<SVGSVGElement>(null)
+  const gesture = useRef<Gesture | null>(null)
+  const ids = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const radioName = `${ids}-tool`
+
+  const { sheet } = state
+  const snaps = useMemo(() => snapPoints(state), [state])
+  const nextName = nextPointName(state, pointNames)
+  const activeTool = toolList.includes(tool) ? tool : (toolList[0] ?? 'ruler')
+
+  const draw = (draft: Draft, next: BoardCursor) => {
+    const change = applyDraft(state, draft)
+    if (change.added) onChange(change.state)
+    setAnnouncement(change.message)
+    setCursor(next)
+  }
+
+  const chooseTool = (next: BoardTool) => {
+    setTool(next)
+    setCursor((current) => (current.step === 'choose' ? current : { step: 'choose', at: cursorAnchor(current) }))
+  }
+
+  // ---- Keyboard
+
+  const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    const key = boardKey(e.key)
+    if (!key) return
+    const outcome = keyStep(state, snaps, activeTool, cursor, key, pointNames)
+    if (!outcome) return
+    // Handled here, so the card deck does not turn the card and the page does not scroll.
+    e.preventDefault()
+    if (outcome.draft) draw(outcome.draft, outcome.cursor)
+    else {
+      setCursor(outcome.cursor)
+      setAnnouncement(outcome.message)
+    }
+  }
+
+  // ---- Pointer
+
+  /** Pointer position in cm and the snap radius in cm; null while the sheet has no size. */
+  const pointerAt = (clientX: number, clientY: number): { at: Pt; reach: number } | null => {
+    const svg = svgRef.current
+    if (!svg) return null
+    const box = svg.getBoundingClientRect()
+    if (box.width <= 0 || box.height <= 0) return null
+    const width = sheet.width * SCALE + 2 * MARGIN
+    const height = sheet.height * SCALE + 2 * MARGIN
+    const vx = -MARGIN + ((clientX - box.left) / box.width) * width
+    const vy = -MARGIN + ((clientY - box.top) / box.height) * height
+    const at = { x: vx / SCALE, y: sheet.height - vy / SCALE }
+    if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return null
+    return { at, reach: (SNAP_PX * width) / box.width / SCALE }
+  }
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return
+    const hit = pointerAt(e.clientX, e.clientY)
+    if (!hit) return
+    e.preventDefault()
+    const el = e.currentTarget
+    el.focus()
+    setHover(null)
+    if (cursor.step === 'choose') {
+      const snap = nearestSnap(snaps, hit.at, hit.reach)
+      if (!snap) {
+        setAnnouncement(MISSED_TEXT)
+        return
+      }
+      if (activeTool === 'name') {
+        const draft = nameDraft(state, snap.at, pointNames)
+        if (typeof draft === 'string') {
+          setAnnouncement(draft)
+          setCursor({ step: 'choose', at: snap.at })
+        } else {
+          draw(draft, { step: 'choose', at: snap.at })
+        }
+        return
+      }
+      const started = startCursor(activeTool, snap.at, state, snaps)
+      if (!started) return
+      // With the pointer, the line waits for the second point instead of taking the next one.
+      const next: BoardCursor = started.step === 'line' ? { ...started, target: null } : started
+      setCursor(next)
+      setAnnouncement(cursorText(state, snaps, next))
+      gesture.current = { pointerId: e.pointerId, origin: hit.at, moved: false, second: false }
+    } else {
+      setCursor(aimCursor(cursor, hit.at, state, snaps, hit.reach))
+      gesture.current = { pointerId: e.pointerId, origin: hit.at, moved: false, second: true }
+    }
+    if (typeof el.setPointerCapture === 'function') el.setPointerCapture(e.pointerId)
+  }
+
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const hit = pointerAt(e.clientX, e.clientY)
+    if (!hit) return
+    const current = gesture.current
+    if (current) {
+      if (current.pointerId !== e.pointerId) return
+      if (!current.moved && distanceBetween(current.origin, hit.at) > TAP_SLACK) gesture.current = { ...current, moved: true }
+      setCursor((c) => aimCursor(c, hit.at, state, snaps, hit.reach))
+      return
+    }
+    // Hover (mouse only): show the snap point under the pointer, or aim the second step.
+    if (e.pointerType !== 'mouse') return
+    if (cursor.step === 'choose') setHover(nearestSnap(snaps, hit.at, hit.reach)?.at ?? null)
+    else setCursor(aimCursor(cursor, hit.at, state, snaps, hit.reach))
+  }
+
+  const finishGesture = (e: PointerEvent<SVGSVGElement>, commit: boolean) => {
+    const current = gesture.current
+    if (!current || current.pointerId !== e.pointerId) return
+    gesture.current = null
+    if (!commit || (!current.moved && !current.second) || cursor.step === 'choose') {
+      // A tap on the start: wait for the end (announced with the start already).
+      return
+    }
+    const hit = pointerAt(e.clientX, e.clientY)
+    const aimed = hit ? aimCursor(cursor, hit.at, state, snaps, hit.reach) : cursor
+    const draft = cursorDraft(aimed)
+    if (!draft) {
+      setCursor(aimed)
+      setAnnouncement(aimed.step === 'line' ? 'Tippe auf den zweiten Punkt.' : 'Das passt nicht aufs Blatt.')
+      return
+    }
+    draw(draft, afterDraw(aimed))
+  }
+
+  // ---- Buttons
+
+  const onUndo = () => {
+    const change = undoChange(state)
+    onChange(change.state)
+    setAnnouncement(change.message)
+    setCursor(START_CURSOR)
+  }
+
+  const onClear = () => {
+    const change = clearChange(state)
+    onChange(change.state)
+    setAnnouncement(change.message)
+    setCursor(START_CURSOR)
+  }
+
+  // ---- Drawing
+
+  const view = (p: Pt) => toView(p, sheet)
+  const width = sheet.width * SCALE
+  const height = sheet.height * SCALE
+  const clipId = `${ids}-sheet`
+  const helpId = `${ids}-help`
+  const draft = cursorDraft(cursor)
+  const anchor = cursorAnchor(cursor)
+  const target = cursor.step === 'ruler' || cursor.step === 'line' ? cursor.target : null
+  const valueText = previewLabel(cursor)
+  const valueAt = previewPosition(cursor, sheet)
+  const nothingDrawn = drawnObjects(state).length === 0
+
+  return (
+    <div className="board">
+      <fieldset className="board-tools">
+        <legend>Werkzeug</legend>
+        {toolList.map((t) => (
+          <label key={t} className="board-tool">
+            <input type="radio" name={radioName} value={t} checked={activeTool === t} onChange={() => chooseTool(t)} />
+            <span>{TOOL_LABELS[t]}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <p className="board-hint">{stepHint(activeTool, cursor, nextName)}</p>
+
+      <svg
+        ref={svgRef}
+        className="board-svg"
+        viewBox={`${-MARGIN} ${-MARGIN} ${width + 2 * MARGIN} ${height + 2 * MARGIN}`}
+        role="application"
+        aria-roledescription="Konstruktionsbrett"
+        aria-label={boardDescription(sheet, label)}
+        aria-describedby={helpId}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => finishGesture(e, true)}
+        onPointerCancel={(e) => finishGesture(e, false)}
+        onLostPointerCapture={(e) => finishGesture(e, false)}
+        onPointerLeave={() => setHover(null)}
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={0} y={0} width={width} height={height} />
+          </clipPath>
+        </defs>
+        <rect className="board-sheet" x={0} y={0} width={width} height={height} />
+        <g className="board-grid" aria-hidden="true">
+          {gridValues(sheet.width).map((x) => (
+            <line key={`x${x}`} x1={x * SCALE} y1={0} x2={x * SCALE} y2={height} />
+          ))}
+          {gridValues(sheet.height).map((y) => (
+            <line key={`y${y}`} x1={0} y1={y * SCALE} x2={width} y2={y * SCALE} />
+          ))}
+        </g>
+
+        <g clipPath={`url(#${clipId})`} aria-hidden="true">
+          {state.objects.map((object) => (
+            <ObjectShape key={object.id} object={object} sheet={sheet} />
+          ))}
+          {draft && draft.kind !== 'point' && <DraftShape draft={draft} sheet={sheet} />}
+        </g>
+
+        <g aria-hidden="true">
+          {snaps.map((snap) =>
+            snap.origin.kind === 'named' ? null : (
+              <g key={`${snap.at.x},${snap.at.y}`} className="board-snap" transform={`translate(${view(snap.at).x} ${view(snap.at).y})`}>
+                <line x1={-4} y1={-4} x2={4} y2={4} />
+                <line x1={-4} y1={4} x2={4} y2={-4} />
+              </g>
+            ),
+          )}
+          {state.objects.map((object) =>
+            object.kind === 'point' ? <NamedPoint key={object.id} name={object.name} at={object.at} sheet={sheet} /> : null,
+          )}
+          {hover && cursor.step === 'choose' && <circle className="board-hover" r={9} {...circleAt(view(hover))} />}
+          {anchor && (focused || cursor.step !== 'choose') && <circle className="board-cursor" r={9} {...circleAt(view(anchor))} />}
+          {target && <circle className="board-cursor" r={9} {...circleAt(view(target))} />}
+          {valueText && valueAt && (
+            <text className="board-value" x={view(valueAt).x} y={view(valueAt).y} textAnchor="middle" dominantBaseline="central">
+              {valueText}
+            </text>
+          )}
+        </g>
+      </svg>
+      <p id={helpId} hidden>
+        {KEYBOARD_HELP}
+      </p>
+
+      <div className="practice-actions">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-disabled={!canUndo(state) || undefined}
+          onClick={canUndo(state) ? onUndo : undefined}
+        >
+          Rückgängig
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-disabled={nothingDrawn || undefined}
+          onClick={nothingDrawn ? undefined : onClear}
+        >
+          Alles löschen
+        </button>
+      </div>
+
+      <ul className="visually-hidden" aria-label="Auf dem Blatt">
+        {state.objects.map((object) => (
+          <li key={object.id}>
+            {objectText(state, object)}
+            {object.given ? ' (gegeben)' : ''}
+          </li>
+        ))}
+      </ul>
+      <p className="visually-hidden" aria-live="polite">
+        {announcement}
+      </p>
+    </div>
+  )
+}
+
+function circleAt(p: { x: number; y: number }): { cx: number; cy: number } {
+  return { cx: p.x, cy: p.y }
+}
+
+/** Where the value of the preview stands: beyond the end of the segment, or at the top right of the circle, inside the sheet. */
+function previewPosition(cursor: BoardCursor, sheet: Sheet): Pt | null {
+  let at: Pt | null = null
+  if (cursor.step === 'ruler') {
+    const end = rulerEnd(cursor)
+    if (end) at = { x: (cursor.start.x + end.x) / 2, y: (cursor.start.y + end.y) / 2 + 0.6 }
+  } else if (cursor.step === 'compass') {
+    at = polarPoint(cursor.center, cursor.radius, 45)
+  }
+  if (!at) return null
+  return { x: Math.min(sheet.width - 1.2, Math.max(1.2, at.x)), y: Math.min(sheet.height - 0.4, Math.max(0.4, at.y)) }
+}
+
+function NamedPoint({ name, at, sheet }: { name: string; at: Pt; sheet: Sheet }) {
+  const p = toView(at, sheet)
+  // Name to the upper right, or to the left/below near the right/top edge.
+  const left = at.x >= sheet.width - 1
+  const below = at.y >= sheet.height - 0.7
+  return (
+    <g className="board-point" transform={`translate(${p.x} ${p.y})`}>
+      <circle r={3.5} />
+      <text x={left ? -8 : 8} y={below ? 13 : -10} textAnchor={left ? 'end' : 'start'} dominantBaseline="central">
+        {name}
+      </text>
+    </g>
+  )
+}
+
+function ObjectShape({ object, sheet }: { object: BoardObject; sheet: Sheet }) {
+  const given = object.given ? ' is-given' : ''
+  switch (object.kind) {
+    case 'point':
+      return null
+    case 'segment':
+      return <LineShape className={`board-segment${given}`} ends={[object.from, object.to]} sheet={sheet} />
+    case 'line': {
+      const ends = clipLineToSheet(object.through[0], object.through[1], sheet)
+      return ends ? <LineShape className={`board-line${given}`} ends={ends} sheet={sheet} /> : null
+    }
+    case 'ray': {
+      const ends = clipRayToSheet(object.origin, object.direction, sheet)
+      return ends ? <LineShape className={`board-line${given}`} ends={ends} sheet={sheet} /> : null
+    }
+    case 'circle': {
+      const c = toView(object.center, sheet)
+      return <circle className={`board-circle${given}`} cx={c.x} cy={c.y} r={object.radius * SCALE} />
+    }
+  }
+}
+
+function DraftShape({ draft, sheet }: { draft: Exclude<Draft, { kind: 'point' }>; sheet: Sheet }) {
+  switch (draft.kind) {
+    case 'segment':
+      return <LineShape className="board-preview" ends={[draft.from, draft.to]} sheet={sheet} />
+    case 'line': {
+      const ends = samePoint(draft.through[0], draft.through[1]) ? null : clipLineToSheet(draft.through[0], draft.through[1], sheet)
+      return ends ? <LineShape className="board-preview" ends={ends} sheet={sheet} /> : null
+    }
+    case 'ray': {
+      const ends = clipRayToSheet(draft.origin, draft.direction, sheet)
+      return ends ? <LineShape className="board-preview" ends={ends} sheet={sheet} /> : null
+    }
+    case 'circle': {
+      const c = toView(draft.center, sheet)
+      return <circle className="board-preview" cx={c.x} cy={c.y} r={draft.radius * SCALE} />
+    }
+  }
+}
+
+function LineShape({ className, ends, sheet }: { className: string; ends: readonly [Pt, Pt]; sheet: Sheet }) {
+  const a = toView(ends[0], sheet)
+  const b = toView(ends[1], sheet)
+  return <line className={className} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+}

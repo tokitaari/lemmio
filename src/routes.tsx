@@ -6,7 +6,8 @@ import NotFound from './pages/NotFound'
 import SubtopicPage from './pages/SubtopicPage'
 
 /**
- * Pages for development only (card demo, coordinate plane demo, figure demo).
+ * Pages for development only (card demo, coordinate plane demo, figure demo,
+ * construction board demo).
  * `import.meta.env.DEV` is false in the production build, so Vite drops these
  * routes and their lazily loaded modules entirely.
  */
@@ -26,6 +27,11 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
         path: 'dev/figuren',
         HydrateFallback: () => null,
         lazy: async () => ({ Component: (await import('./pages/dev/ShapesDemo')).default }),
+      },
+      {
+        path: 'dev/konstruktion',
+        HydrateFallback: () => null,
+        lazy: async () => ({ Component: (await import('./pages/dev/ConstructionDemo')).default }),
       },
     ]
   : []
