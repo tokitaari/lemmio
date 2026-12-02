@@ -187,19 +187,20 @@ export function perpendicularBisectorSteps(
 
 /**
  * Worked construction of the bisector of the angle at `vertex` (legs to
- * `legs`, angle `value` < 180°) with arcs of radius `radius`.
+ * `legs`, angle `value` < 180°) with full circles of radius `radius`, as
+ * they are drawn on the board.
  */
 export function angleBisectorSteps(vertex: Pt, legs: readonly [Pt, Pt], value: number, radius: number): ConstructionStep[] {
   const P = polarPoint(vertex, radius, directionOf(vertex, legs[0]))
   const Q = polarPoint(vertex, radius, directionOf(vertex, legs[1]))
   const R = { x: P.x + Q.x - vertex.x, y: P.y + Q.y - vertex.y }
   return [
-    step(`Zeichne um S einen Kreisbogen mit dem Radius ${cmText(radius)}. Er schneidet die Schenkel in P und Q.`, [
+    step(`Zeichne um S einen Kreis mit dem Radius ${cmText(radius)}. Er schneidet die Schenkel in P und Q.`, [
       { kind: 'circle', center: vertex, radius },
       { kind: 'point', name: 'P', at: P },
       { kind: 'point', name: 'Q', at: Q },
     ]),
-    step(`Zeichne um P und um Q Kreisbögen mit demselben Radius ${cmText(radius)}. Sie schneiden sich in R.`, [
+    step(`Zeichne um P und um Q Kreise mit demselben Radius ${cmText(radius)}. Sie schneiden sich in R.`, [
       { kind: 'circle', center: P, radius },
       { kind: 'circle', center: Q, radius },
       { kind: 'point', name: 'R', at: R },

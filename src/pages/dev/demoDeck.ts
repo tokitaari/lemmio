@@ -6,7 +6,8 @@ import type { Deck } from '../../cards'
  * of the area model, both modes of the balance and the line widgets of the
  * coordinate plane (including the table of values and two lines) and the
  * geometry widgets (sliders for lengths, movable vertices) and the angle widgets (angle sum,
- * set square); real decks arrive with the subtopics.
+ * set square, torn corners, constructions step by step); real decks arrive
+ * with the subtopics.
  */
 export const demoDeck: Deck = {
   id: 'dev/karten/demo',
@@ -495,6 +496,70 @@ export const demoDeck: Deck = {
       title: 'Welche Skala zählt?',
       body: ['Stelle 125° ein. Lege SP danach auf die andere Seite: Jetzt zählt die andere Zahlenreihe.'],
       widget: { kind: 'protractor', start: 40, switchable: true, target: 125 },
+    },
+    {
+      id: 'ecken-abreissen',
+      title: 'Ecken abreißen',
+      body: ['Reiße die drei Ecken eines Dreiecks ab und lege sie an einer Geraden aneinander.'],
+      widget: { kind: 'tear-corners', angles: { α: 50, β: 60 } },
+      question: {
+        kind: 'choice',
+        prompt: 'Welchen Winkel bilden die drei Ecken zusammen?',
+        options: [
+          { text: 'einen gestreckten Winkel, 180°', correct: true },
+          { text: 'einen rechten Winkel, 90°', feedback: 'Die drei Stücke füllen einen ganzen Halbkreis über der Geraden.' },
+          { text: 'einen Vollwinkel, 360°', feedback: 'Die Stücke liegen nur auf einer Seite der Geraden.' },
+        ],
+        explanation: 'α, β und γ liegen nebeneinander auf einer Geraden: zusammen 180°.',
+      },
+    },
+    {
+      id: 'ecken-abreissen-stumpf',
+      title: 'Ecken eines stumpfwinkligen Dreiecks',
+      body: ['Auch mit einem stumpfen Winkel füllen die drei Ecken genau einen gestreckten Winkel.'],
+      widget: { kind: 'tear-corners', angles: { α: 110, β: 30 }, c: 5 },
+    },
+    {
+      id: 'konstruktion-sss',
+      title: 'Dreieck aus drei Seiten',
+      body: ['Gegeben sind a = 4 cm, b = 5 cm und c = 6 cm. Sieh dir die Konstruktion Schritt für Schritt an.'],
+      widget: { kind: 'construction-steps', construction: { kind: 'triangle', given: { a: 4, b: 5, c: 6 } } },
+    },
+    {
+      id: 'konstruktion-sws',
+      title: 'Zwei Seiten und der Winkel dazwischen',
+      body: ['Gegeben sind b = 5 cm, c = 6 cm und α = 50°.'],
+      widget: { kind: 'construction-steps', construction: { kind: 'triangle', given: { b: 5, c: 6, α: 50 } } },
+    },
+    {
+      id: 'konstruktion-wsw',
+      title: 'Eine Seite und zwei Winkel',
+      body: ['Gegeben sind c = 6 cm, α = 50° und β = 60°.'],
+      widget: { kind: 'construction-steps', construction: { kind: 'triangle', given: { c: 6, α: 50, β: 60 } } },
+    },
+    {
+      id: 'konstruktion-gleichseitig',
+      title: 'Gleichseitiges Dreieck',
+      body: ['Alle drei Seiten sind 5 cm lang.'],
+      widget: { kind: 'construction-steps', construction: { kind: 'triangle', given: { a: 5, b: 5, c: 5 } } },
+    },
+    {
+      id: 'konstruktion-rechtwinklig',
+      title: 'Rechtwinkliges Dreieck',
+      body: ['Gegeben sind die Katheten a = 4 cm und b = 3 cm mit γ = 90°.'],
+      widget: { kind: 'construction-steps', construction: { kind: 'triangle', given: { a: 4, b: 3, γ: 90 } } },
+    },
+    {
+      id: 'konstruktion-mittelsenkrechte',
+      title: 'Mittelsenkrechte',
+      body: ['Die Mittelsenkrechte steht senkrecht auf der Strecke und geht durch ihre Mitte.'],
+      widget: { kind: 'construction-steps', construction: { kind: 'perpendicular-bisector', length: 6, direction: 20 } },
+    },
+    {
+      id: 'konstruktion-winkelhalbierende',
+      title: 'Winkelhalbierende',
+      body: ['Die Winkelhalbierende teilt einen Winkel in zwei gleich große Winkel.'],
+      widget: { kind: 'construction-steps', construction: { kind: 'angle-bisector', value: 70, direction: 15 } },
     },
   ],
 }
