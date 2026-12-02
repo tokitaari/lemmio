@@ -1707,13 +1707,13 @@ p .tex {
 }
 
 .board-svg .board-square-number {
-  font-size: 6.5px;
+  font-size: 6px;
   fill: var(--text);
   stroke: none;
 }
 
 .board-svg .board-square-number.is-inner {
-  font-size: 6px;
+  font-size: 5.2px;
   fill: var(--pink);
 }
 
@@ -1936,6 +1936,139 @@ p .tex {
 
 .angle-figure-point {
   fill: var(--text);
+}
+
+/* Number rows of the set square and the lens: the row that starts with 0 on the leg stressed, the other faded (protractor widget).
+   On the set square itself the counting row keeps its weight (bold numbers would touch at the top of the arc). */
+.board-lens-number.is-counting,
+.board-lens-row.is-counting {
+  font-weight: 700;
+}
+
+.board-square-number.is-faded,
+.board-lens-number.is-faded,
+.board-lens-row.is-faded {
+  opacity: 0.35;
+}
+
+/* Angle sum widget (angle-sum): one colour per angle, in the arcs and in the sum line */
+.angle-sum-shape {
+  fill: var(--accent-soft);
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.angle-sum-mark.is-alpha {
+  --angle-tone: var(--pink);
+}
+
+.angle-sum-mark.is-beta,
+.angle-sum-name.is-beta,
+.angle-sum-value.is-beta {
+  --angle-tone: var(--warning);
+}
+
+.angle-sum-mark.is-gamma,
+.angle-sum-name.is-gamma,
+.angle-sum-value.is-gamma {
+  --angle-tone: var(--success);
+}
+
+.angle-sum-name.is-alpha,
+.angle-sum-value.is-alpha {
+  --angle-tone: var(--pink);
+}
+
+.angle-sum-mark .angle-sector {
+  fill: var(--angle-tone);
+  fill-opacity: 0.22;
+}
+
+.angle-sum-mark .angle-mark .angle-arc {
+  stroke: var(--angle-tone);
+  stroke-width: 2;
+}
+
+.angle-sum-mark .angle-mark .angle-dot {
+  fill: var(--angle-tone);
+}
+
+.angle-sum-mark .angle-text {
+  fill: var(--angle-tone);
+  font-weight: 700;
+}
+
+.angle-sum-line {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.angle-sum-name {
+  font-style: italic;
+}
+
+.angle-sum-name,
+.angle-sum-value {
+  color: var(--angle-tone);
+}
+
+.angle-sum-kind {
+  margin: 0.25rem 0 0;
+  text-align: center;
+}
+
+/* Protractor widget: the set square on S, the fixed leg SP and the turning leg SQ */
+.protractor-svg {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+
+.protractor-svg .board-square-number {
+  font-size: 6px;
+  fill: var(--text);
+}
+
+.protractor-svg .board-square-number.is-inner {
+  font-size: 5.2px;
+  fill: var(--pink);
+}
+
+.protractor-leg {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.protractor-leg.is-turning {
+  stroke: var(--accent);
+}
+
+.protractor-angle .angle-sector {
+  fill: var(--accent);
+}
+
+.protractor-angle .angle-mark .angle-arc {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.protractor-angle .angle-text {
+  fill: var(--accent);
+  font-weight: 700;
+}
+
+.protractor-reading {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-weight: 600;
 }
 
 /* Geometry widgets (shape-sliders, shape-points): lengths, formula with numbers, note on the height */

@@ -381,6 +381,24 @@ export function shapeToView(p: Vec): { x: number; y: number } {
   return { x: p[0] * SHAPE_UNIT + 0, y: -p[1] * SHAPE_UNIT + 0 }
 }
 
+/**
+ * Pointer position in client pixels → cm (y up), for a figure drawn with
+ * `shapeViewBox`/`shapeToView`, given the bounding box of its SVG element.
+ * Returns null while the SVG has no size.
+ */
+export function clientToShape(
+  viewBox: { x: number; y: number; width: number; height: number },
+  box: { left: number; top: number; width: number; height: number },
+  clientX: number,
+  clientY: number,
+): Vec | null {
+  if (box.width <= 0 || box.height <= 0) return null
+  const x = viewBox.x + ((clientX - box.left) / box.width) * viewBox.width
+  const y = viewBox.y + ((clientY - box.top) / box.height) * viewBox.height
+  const p: Vec = [x / SHAPE_UNIT + 0, -y / SHAPE_UNIT + 0]
+  return Number.isFinite(p[0]) && Number.isFinite(p[1]) ? p : null
+}
+
 /** SVG points attribute of a polyline or polygon. */
 export function svgPoints(points: readonly Vec[]): string {
   return points

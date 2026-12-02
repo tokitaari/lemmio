@@ -9,6 +9,14 @@ export interface SetSquareShapeProps {
   mark: number | null
   /** cm → SVG units (y down) of the surrounding drawing. */
   toView: (p: Pt) => { x: number; y: number }
+  /** Number row to stress (the one starting with 0 on the leg); the other row is faded. Default: both alike. */
+  highlight?: 'outer' | 'inner'
+}
+
+/** Extra class of a number row: stressed, faded or none. */
+function rowClass(row: 'outer' | 'inner', highlight: 'outer' | 'inner' | undefined): string {
+  if (!highlight) return ''
+  return row === highlight ? ' is-counting' : ' is-faded'
 }
 
 const r = (v: number) => Math.round(v * 100) / 100 + 0
@@ -20,7 +28,7 @@ const r = (v: number) => Math.round(v * 100) / 100 + 0
  * 0 → 180 counterclockwise, inner the other way round), and the mark as a
  * red line across the scale. Decorative: the board announces everything.
  */
-export default function SetSquareShape({ center, rotation, mark, toView }: SetSquareShapeProps) {
+export default function SetSquareShape({ center, rotation, mark, toView, highlight }: SetSquareShapeProps) {
   const { half, scaleRadius, outerRow, innerRow, ticks } = SET_SQUARE
   const at = (length: number, direction: number) => toView(polarPoint(center, length, direction))
   const corners = [at(half, rotation + 180), at(half, rotation), at(half, rotation + 90)]
@@ -58,10 +66,22 @@ export default function SetSquareShape({ center, rotation, mark, toView }: SetSq
           const inner = at(innerRow, rotation + d)
           return (
             <g key={`n${d}`}>
-              <text className="board-square-number" x={r(outer.x)} y={r(outer.y)} textAnchor="middle" dominantBaseline="central">
+              <text
+                className={`board-square-number${rowClass('outer', highlight)}`}
+                x={r(outer.x)}
+                y={r(outer.y)}
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
                 {d}
               </text>
-              <text className="board-square-number is-inner" x={r(inner.x)} y={r(inner.y)} textAnchor="middle" dominantBaseline="central">
+              <text
+                className={`board-square-number is-inner${rowClass('inner', highlight)}`}
+                x={r(inner.x)}
+                y={r(inner.y)}
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
                 {180 - d}
               </text>
             </g>

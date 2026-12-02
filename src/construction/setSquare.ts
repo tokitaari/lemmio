@@ -18,7 +18,9 @@ import { curveOf, nameAt, type BoardObject, type BoardState, type Draft } from '
  * - height HALF (right angle opposite the zero edge), middle line dashed
  * - degree scale on a half circle of radius SCALE_RADIUS, ticks every 1°,
  *   5° and 10°, two number rows every 10°: outer 0 → 180 counterclockwise,
- *   inner the other way round.
+ *   inner the other way round. The rows (2,85 and 2,42 cm) and their font
+ *   sizes (6 and 5,2 px, src/index.css) leave neighbouring three-digit
+ *   numbers apart at the top of the arc, where they stand side by side.
  *
  * Its position is the centre and the `rotation`: the direction (degrees,
  * counterclockwise from "to the right") in which the outer 0° lies. The scale
@@ -30,7 +32,7 @@ export const SET_SQUARE = {
   half: 5,
   scaleRadius: 3.5,
   outerRow: 2.85,
-  innerRow: 2.3,
+  innerRow: 2.42,
   /** Tick lengths for 1°, 5° and 10°. */
   ticks: [0.15, 0.25, 0.4],
 } as const

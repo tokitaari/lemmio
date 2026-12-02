@@ -5,7 +5,8 @@ import type { Deck } from '../../cards'
  * only. It uses every card feature at least once, including the three modes
  * of the area model, both modes of the balance and the line widgets of the
  * coordinate plane (including the table of values and two lines) and the
- * geometry widgets (sliders for lengths, movable vertices); real decks arrive with the subtopics.
+ * geometry widgets (sliders for lengths, movable vertices) and the angle widgets (angle sum,
+ * set square); real decks arrive with the subtopics.
  */
 export const demoDeck: Deck = {
   id: 'dev/karten/demo',
@@ -448,6 +449,52 @@ export const demoDeck: Deck = {
       title: 'Raute im Rechteck',
       body: ['Um die Raute passt ein Rechteck aus den Diagonalen e und f. Die Raute füllt genau die Hälfte.'],
       widget: { kind: 'decompose', shape: 'rhombus', measures: { e: 6, f: 4 } },
+    },
+    {
+      id: 'winkelsumme-ziehen',
+      title: 'Winkelsumme',
+      body: ['Ziehe die Ecke C. Die Winkel ändern sich, ihre Summe bleibt immer 180°.', 'Mit der Tastatur: C mit Tab wählen, dann die Pfeiltasten.'],
+      widget: { kind: 'angle-sum', start: { α: 50, β: 60 } },
+      question: {
+        kind: 'choice',
+        prompt: 'In einem Dreieck ist α = 50° und β = 60°. Wie groß ist γ?',
+        options: [
+          { text: '70°', correct: true },
+          { text: '110°', feedback: 'Das ist α + β. Ziehe diese Summe von 180° ab.' },
+          { text: '250°', feedback: 'Alle drei Winkel zusammen ergeben 180°, nicht mehr.' },
+        ],
+        explanation: 'γ = 180° − 50° − 60° = 70°.',
+      },
+    },
+    {
+      id: 'winkelsumme-rechtwinklig',
+      title: 'Ein rechter Winkel',
+      body: ['Bringe γ auf 90°. Wie groß sind dann α und β zusammen?'],
+      widget: { kind: 'angle-sum', start: { α: 40, β: 70 }, target: { angle: 'γ', value: 90 } },
+    },
+    {
+      id: 'winkelsumme-stumpf',
+      title: 'Ein stumpfer Winkel',
+      body: ['Hier ist α stumpf. Auch dann ergeben die drei Winkel zusammen 180°.'],
+      widget: { kind: 'angle-sum', start: { α: 110, β: 30 }, c: 5 },
+    },
+    {
+      id: 'messen-aussen',
+      title: 'Winkel ablesen',
+      body: ['Die Mitte des Geodreiecks liegt auf dem Scheitel S, die Nullkante auf dem Schenkel SP. Drehe den Schenkel SQ.'],
+      widget: { kind: 'protractor', start: 47 },
+    },
+    {
+      id: 'messen-innen',
+      title: 'Die andere Skala',
+      body: ['Hier zeigt SP nach links. Dann beginnt die innere Skala auf SP mit 0.'],
+      widget: { kind: 'protractor', start: 125, first: 'left' },
+    },
+    {
+      id: 'messen-umschalten',
+      title: 'Welche Skala zählt?',
+      body: ['Stelle 125° ein. Lege SP danach auf die andere Seite: Jetzt zählt die andere Zahlenreihe.'],
+      widget: { kind: 'protractor', start: 40, switchable: true, target: 125 },
     },
   ],
 }

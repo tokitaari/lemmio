@@ -1,10 +1,12 @@
 import type { CardWidget } from '../../cards'
+import AngleSumView from './AngleSumView'
 import AreaModelView from './AreaModelView'
 import BalanceView from './BalanceView'
 import DecomposeView from './DecomposeView'
 import EquationStepsView from './EquationStepsView'
 import LinePointsView from './LinePointsView'
 import LineSlidersView from './LineSlidersView'
+import ProtractorView from './ProtractorView'
 import ShapePointsView from './ShapePointsView'
 import ShapeSlidersView from './ShapeSlidersView'
 import ShearView from './ShearView'
@@ -48,5 +50,9 @@ export default function CardWidgetView({ widget }: { widget: CardWidget }) {
       return <ShearView widget={widget} />
     case 'decompose':
       return <DecomposeView widget={widget} />
+    case 'angle-sum':
+      return <AngleSumView widget={widget} />
+    case 'protractor':
+      return <ProtractorView widget={widget} />
   }
 }
