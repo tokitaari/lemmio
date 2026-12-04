@@ -116,6 +116,12 @@ export interface LabelObstacles {
   readonly arcs: readonly (readonly [Pt, Pt])[]
   readonly boxes: readonly TextBox[]
   readonly points: readonly Pt[]
+  /**
+   * Filled regions (closed polygons, e.g. the torn corners of `tear-corners`):
+   * a label may neither cross nor lie inside one. Their edges are no sight
+   * lines, so a label may stand behind one.
+   */
+  readonly areas?: readonly (readonly Pt[])[]
 }
 
 // ---------------------------------------------------------------------------
@@ -257,11 +263,38 @@ export function boxesOverlap(a: TextBox, b: TextBox, pad = 0): boolean {
   return r.minX < s.maxX && s.minX < r.maxX && r.minY < s.maxY && s.minY < r.maxY
 }
 
-/** True if the box covers no line, arc, other box or point dot. */
+/** True if `p` lies inside the closed polygon (even–odd rule). */
+export function pointInPolygon(p: Pt, polygon: readonly Pt[]): boolean {
+  let inside = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i]
+    const b = polygon[j]
+    if (!a || !b) continue
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+  }
+  return inside
+}
+
+function rectTouchesArea(rect: Rect, area: readonly Pt[]): boolean {
+  for (let i = 0; i < area.length; i++) {
+    const p = area[i]
+    const q = area[(i + 1) % area.length]
+    if (p && q && segmentHitsRect(p, q, rect)) return true
+  }
+  return pointInPolygon({ x: (rect.minX + rect.maxX) / 2, y: (rect.minY + rect.maxY) / 2 }, area)
+}
+
+/** True if the box (grown by `pad`) crosses the closed polygon `area` or lies inside it. */
+export function boxTouchesArea(box: TextBox, area: readonly Pt[], pad = 0): boolean {
+  return rectTouchesArea(rectOf(box, pad), area)
+}
+
+/** True if the box covers no line, arc, area, other box or point dot. */
 export function boxIsFree(box: TextBox, obstacles: LabelObstacles): boolean {
   const rect = rectOf(box, PAD)
   if (obstacles.lines.some(([p, q]) => segmentHitsRect(p, q, rect))) return false
   if (obstacles.arcs.some(([p, q]) => segmentHitsRect(p, q, rect))) return false
+  if (obstacles.areas?.some((area) => rectTouchesArea(rect, area))) return false
   if (obstacles.boxes.some((other) => boxesOverlap(box, other, PAD))) return false
   const dots = rectOf(box, POINT_RADIUS)
   return !obstacles.points.some((p) => p.x > dots.minX && p.x < dots.maxX && p.y > dots.minY && p.y < dots.maxY)

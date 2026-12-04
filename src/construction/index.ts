@@ -48,7 +48,17 @@ export {
   type RejectReason,
   type Sheet,
 } from './board'
-export { boardMarks, boardNameBox, boardNameOffset, boardNamePlacement } from './marks'
+export {
+  boardMarks,
+  boardNameBox,
+  boardNameBoxAt,
+  boardNameBoxes,
+  boardNameOffset,
+  boardNamePlacement,
+  boardNamePlaces,
+  type BoardNamePlace,
+  type NameAnchor,
+} from './marks'
 export {
   aimCursor,
   BOARD_TOOLS,

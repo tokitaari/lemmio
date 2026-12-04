@@ -10,13 +10,15 @@ import {
   type ConstructionTask,
   type Pt,
 } from '../math'
-import { angleLabelString } from '../shapes'
+import { angleLabelString, angleRadius, arcPolyline, boxTouchesArea, segmentHitsRect } from '../shapes'
 import {
   alignments,
   alignText,
   applyDraft,
   boardMarks,
-  boardNameBox,
+  boardNameBoxes,
+  boardNameOffset,
+  boardNamePlaces,
   createBoard,
   crossings,
   drawnObjects,
@@ -278,7 +280,8 @@ describe('marks of the figure on the board', () => {
     const task = buildAngleBisectorTask(70, 15)
     const board = createBoard(task.figure)
     const [mark] = boardMarks(board).marks
-    const names = ['S', 'U', 'V'].map((name) => boardNameBox(name, task.figure.points[name] ?? pt(0, 0), board.sheet))
+    const names = boardNameBoxes(board)
+    expect(names).toHaveLength(3)
     for (const box of names) {
       const label = mark?.label
       if (!label) throw new Error('missing label')
@@ -286,5 +289,46 @@ describe('marks of the figure on the board', () => {
         Math.abs(label.at.x - box.at.x) >= (label.width + box.width) / 2 || Math.abs(label.at.y - box.at.y) >= (label.height + box.height) / 2
       expect(apart).toBe(true)
     }
+  })
+
+  it('keeps the names of the points off the angle marks and off the lines', () => {
+    const tasks = [
+      buildAngleBisectorTask(70, 15),
+      ...[47, 125, 250, 300].flatMap((value) => [0, 40, 95, 160, 220, 300].map((direction) => buildMeasureAngleTask(value, direction))),
+    ]
+    for (const task of tasks) {
+      const board = createBoard(task.figure)
+      const boxes = boardNameBoxes(board)
+      const sectors = board.objects.flatMap((o) =>
+        o.kind === 'angle' ? [[o.at, ...arcPolyline(o.at, angleRadius(o.sweep), o.from, o.sweep)]] : [],
+      )
+      const lines = board.objects.flatMap((o) => (o.kind === 'segment' ? [[o.from, o.to] as const] : []))
+      for (const box of boxes) {
+        for (const sector of sectors) expect(boxTouchesArea(box, sector)).toBe(false)
+        const rect = {
+          minX: box.at.x - box.width / 2,
+          maxX: box.at.x + box.width / 2,
+          minY: box.at.y - box.height / 2,
+          maxY: box.at.y + box.height / 2,
+        }
+        for (const [p, q] of lines) expect(segmentHitsRect(p, q, rect)).toBe(false)
+      }
+    }
+  })
+
+  it('leaves a name at the upper right where nothing is in the way', () => {
+    const board = createBoard({ points: { A: pt(2, 2), B: pt(8, 2) }, segments: [['A', 'B']], equal: [], angles: [] })
+    const places = boardNamePlaces(board)
+    for (const point of board.objects) {
+      if (point.kind === 'point') expect(places.get(point.id)).toEqual(boardNameOffset(point.at, board.sheet))
+    }
+  })
+
+  it('moves the name of S off the angle of the bisector card (70° from 15°)', () => {
+    const task = buildAngleBisectorTask(70, 15)
+    const board = createBoard(task.figure)
+    const s = board.objects.find((o) => o.kind === 'point' && o.name === 'S')
+    if (!s || s.kind !== 'point') throw new Error('missing S')
+    expect(boardNamePlaces(board).get(s.id)).not.toEqual(boardNameOffset(s.at, board.sheet))
   })
 })

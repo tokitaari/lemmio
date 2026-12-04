@@ -9,7 +9,7 @@ import {
   type ConstructionStepsWidget,
   type StepsFrame,
 } from '../../cards'
-import { boardNameOffset, type BoardObject, type Sheet } from '../../construction'
+import { boardNameOffset, boardNamePlaces, type BoardObject, type Sheet } from '../../construction'
 import { distanceBetween, type Pt } from '../../math'
 import { animate, DURATION, EASING, ENTER, useSequencePlayer } from '../../motion'
 import SetSquareShape from '../construction/SetSquareShape'
@@ -169,6 +169,7 @@ export default function ConstructionStepsView({ widget }: { widget: Construction
   }, [model, index, reducedMotion])
 
   const frame = constructionStepsFrame(model, index)
+  const names = boardNamePlaces(frame.state)
   const { sheet, task } = model
   const view = (p: Pt) => toView(p, sheet)
   const width = sheet.width * SCALE
@@ -364,7 +365,7 @@ export default function ConstructionStepsView({ widget }: { widget: Construction
           {frame.state.objects.map((object) => {
             if (object.kind !== 'point') return null
             const p = view(object.at)
-            const { dx, dy, anchor } = boardNameOffset(object.at, sheet)
+            const { dx, dy, anchor } = names.get(object.id) ?? boardNameOffset(object.at, sheet)
             return (
               <g
                 key={object.id}
