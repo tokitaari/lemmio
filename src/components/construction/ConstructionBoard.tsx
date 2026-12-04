@@ -8,6 +8,7 @@ import {
   boardKey,
   boardMarks,
   boardNameOffset,
+  boardNamePlaces,
   canUndo,
   clearChange,
   clipLineToSheet,
@@ -39,6 +40,7 @@ import {
   TOOL_LABELS,
   undoChange,
   type BoardCursor,
+  type BoardNamePlace,
   type BoardObject,
   type BoardState,
   type BoardTool,
@@ -149,6 +151,7 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
   const { sheet } = state
   const snaps = useMemo(() => snapPoints(state), [state])
   const marks = useMemo(() => boardMarks(state), [state])
+  const namePlaces = useMemo(() => boardNamePlaces(state), [state])
   const nextName = nextPointName(state, pointNames)
   const activeTool = toolList.includes(tool) ? tool : (toolList[0] ?? 'ruler')
 
@@ -457,7 +460,15 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
             <AngleMarkDrawing key={mark.id} mark={mark} toView={view} part="label" />
           ))}
           {state.objects.map((object) =>
-            object.kind === 'point' ? <NamedPoint key={object.id} name={object.name} at={object.at} sheet={sheet} /> : null,
+            object.kind === 'point' ? (
+              <NamedPoint
+                key={object.id}
+                name={object.name}
+                at={object.at}
+                place={namePlaces.get(object.id) ?? boardNameOffset(object.at, sheet)}
+                sheet={sheet}
+              />
+            ) : null,
           )}
           {hover && cursor.step === 'choose' && <circle className="board-hover" r={9} {...circleAt(view(hover))} />}
           {anchor && (focused || cursor.step !== 'choose') && <circle className="board-cursor" r={9} {...circleAt(view(anchor))} />}
@@ -537,10 +548,10 @@ function previewPosition(cursor: BoardCursor, sheet: Sheet): Pt | null {
   return { x: Math.min(sheet.width - 1.2, Math.max(1.2, at.x)), y: Math.min(sheet.height - 0.4, Math.max(0.4, at.y)) }
 }
 
-function NamedPoint({ name, at, sheet }: { name: string; at: Pt; sheet: Sheet }) {
+function NamedPoint({ name, at, place, sheet }: { name: string; at: Pt; place: BoardNamePlace; sheet: Sheet }) {
   const p = toView(at, sheet)
-  // Name to the upper right, or to the left/below near the right/top edge (see boardNameBox for angle labels).
-  const { dx, dy, anchor } = boardNameOffset(at, sheet)
+  // Name to the upper right unless a line or an angle mark is there (see boardNamePlaces).
+  const { dx, dy, anchor } = place
   return (
     <g className="board-point" transform={`translate(${p.x} ${p.y})`}>
       <circle r={3.5} />

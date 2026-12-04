@@ -1,5 +1,5 @@
 import { directionOf, polarPoint, type Pt, type TriangleAngleName, type Vec } from '../math'
-import { placeNames, type ShapeBounds, type TextBox } from '../shapes'
+import { placeNames, textSize, type ShapeBounds, type TextBox } from '../shapes'
 import {
   ANGLE_SUM_HEIGHT,
   ANGLE_SUM_NAMES,
@@ -261,22 +261,19 @@ export function buildTearCorners(widget: TearCornersWidget): TearCornersModel {
     [B, C],
     [C, A],
   ]
-  // Names are placed once, away from the sides and from the straight edges of the torn pieces.
-  const pieceEdges = ANGLE_SUM_NAMES.flatMap((id): [Pt, Pt][] => {
-    const { at, from } = torn[id]
-    return [
-      [at, polarPoint(at, radius, from)],
-      [at, polarPoint(at, radius, from + angles[id])],
-    ]
-  })
+  // Names are placed once for all frames, off the sides, off g and off every piece in every
+  // frame. A piece is a filled area (a name may neither lie on it nor cross its torn edge);
+  // unlike the sides it hides nothing, so a name may stand beyond a torn-off corner.
+  const pieces = frames.flatMap((frame) => frame.pieces)
+  const areas = pieces.map((p) => p.points.map(([x, y]) => ({ x, y })))
+  const pieceNames = pieces.map((p): TextBox => ({ at: { x: p.label[0], y: p.label[1] }, ...textSize(1) }))
+  const g: [Pt, Pt] = [
+    { x: left, y: D.y },
+    { x: right, y: D.y },
+  ]
   const names = placeNames(
     ['A', 'B', 'C'].map((name, i) => ({ name, at: corners[i] ?? C })),
-    {
-      lines: [...sides, ...pieceEdges],
-      arcs: [],
-      boxes: [],
-      points: [...corners, ...ANGLE_SUM_NAMES.map((id) => torn[id].at)],
-    },
+    { lines: sides, arcs: [g], boxes: pieceNames, points: corners, areas },
   )
 
   const xs: number[] = [left, right]

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { polarPoint, type Vec } from '../math'
+import { boxTouchesArea, segmentHitsRect } from '../shapes'
 import {
   buildTearCorners,
   describeTearCorners,
@@ -166,6 +167,32 @@ describe('buildTearCorners', () => {
     for (const box of model.names) expect(inside(vecOf(box.at))).toBe(true)
     expect(inside(model.line[0]) && inside(model.line[1])).toBe(true)
   })
+
+  it.each([...ALL, { kind: 'tear-corners', angles: { α: 20, β: 20 }, c: 7 } as TearCornersWidget])(
+    'keeps the names off every piece in every frame and off the sides (%o)',
+    (widget) => {
+      const model = buildTearCorners(widget)
+      const areas = model.frames.flatMap((frame) => frame.pieces.map((p) => p.points.map(([x, y]) => ({ x, y }))))
+      const sides = [
+        [model.A, model.B],
+        [model.B, model.C],
+        [model.C, model.A],
+      ] as const
+      model.names.forEach((box, i) => {
+        for (const area of areas) expect(boxTouchesArea(box, area)).toBe(false)
+        const rect = {
+          minX: box.at.x - box.width / 2,
+          maxX: box.at.x + box.width / 2,
+          minY: box.at.y - box.height / 2,
+          maxY: box.at.y + box.height / 2,
+        }
+        for (const [p, q] of sides) expect(segmentHitsRect(p, q, rect)).toBe(false)
+        const corner = [model.A, model.B, model.C][i]
+        if (!corner) throw new Error('missing corner')
+        expect(Math.hypot(box.at.x - corner.x, box.at.y - corner.y)).toBeLessThan(1.2)
+      })
+    },
+  )
 
   it('moves the torn corners outwards, away from the triangle', () => {
     const model = buildTearCorners(ACUTE)
