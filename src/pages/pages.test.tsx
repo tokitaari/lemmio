@@ -3,8 +3,25 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalog } from '../catalog'
-import { allEntries, formulaGroupsOf, isEquationTask, isFunctionTask, isGeometryTask, subtopicContent, type ExampleTask } from '../content'
-import { ALL_SUBTOPIC_IDS, createRng, EQUATION_SUBTOPIC_IDS, GEOMETRY_SUBTOPIC_IDS, SUBTOPIC_IDS } from '../math'
+import {
+  allEntries,
+  formulaGroupsOf,
+  isConstructionTask,
+  isEquationTask,
+  isFunctionTask,
+  isGeometryTask,
+  subtopicContent,
+  type ExampleTask,
+} from '../content'
+import {
+  ALL_SUBTOPIC_IDS,
+  CONSTRUCTION_SUBTOPIC_IDS,
+  createRng,
+  EQUATION_SUBTOPIC_IDS,
+  GEOMETRY_SUBTOPIC_IDS,
+  isConstructionSubtopic,
+  SUBTOPIC_IDS,
+} from '../math'
 import { TASK_PRACTICE_SUBTOPIC_IDS } from '../practice/functionSession'
 import { generateIntersectionSeries } from '../practice/intersectionSession'
 import { routes } from '../routes'
@@ -23,9 +40,11 @@ beforeEach(() => {
  * Lines of the worked solution beyond `task.steps`. Terms: the prompt.
  * Equations: the start and the solution set. Functions: none. Geometry: none;
  * a Rückwärts task shows the equation lines between the substitution and
- * the result (the last equation line is the result).
+ * the result (the last equation line is the result). Angles and
+ * constructions: none.
  */
 function extraLines(task: ExampleTask): number {
+  if (isConstructionTask(task)) return 0
   if (isGeometryTask(task)) return task.kind === 'reverse' ? task.equation.steps.length - 1 : 0
   return isFunctionTask(task) ? 0 : isEquationTask(task) ? 2 : 1
 }
@@ -54,9 +73,11 @@ describe('topic page', () => {
     const formulas = within(screen.getByRole('region', { name: 'Formeln' }))
     expect(formulas.getAllByRole('term')).toHaveLength(content.formulaIds.length)
 
-    // Formulas are typeset by KaTeX (HTML plus MathML) and none failed to render.
-    expect(container.querySelectorAll('.katex').length).toBeGreaterThan(10)
-    expect(container.querySelectorAll('math').length).toBeGreaterThan(10)
+    // Formulas are typeset by KaTeX (HTML plus MathML) and none failed to render. Worked constructions are
+    // written in words, so their pages have fewer formulas.
+    const minimum = isConstructionSubtopic(topic) ? 2 : 10
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThan(minimum)
+    expect(container.querySelectorAll('math').length).toBeGreaterThan(minimum)
     expect(container.querySelector('.katex-error')).toBeNull()
   })
 
@@ -124,6 +145,31 @@ describe('topic page', () => {
     expect(practice.getByLabelText('Deine Rechnung')).toBeInTheDocument()
     expect(practice.getByRole('radio', { name: 'cm²' })).toBeInTheDocument()
     expect(practice.queryByText(/folgen bald/)).not.toBeInTheDocument()
+  })
+
+  it.each(CONSTRUCTION_SUBTOPIC_IDS)('%s announces its practice', (topic) => {
+    renderAt(`/${topic}`)
+    const practice = within(screen.getByRole('region', { name: 'Übung' }))
+    expect(practice.getByText('Übungsaufgaben zu diesem Teilthema folgen bald.')).toBeInTheDocument()
+  })
+
+  it('shows the figure of a worked angle calculation and its chain', () => {
+    renderAt('/geometrie/winkel-und-dreiecke/winkelsumme')
+    const card = within(screen.getByRole('article', { name: 'Beispiel 1: Der dritte Winkel' }))
+    expect(card.getByRole('img', { name: /^Figur zum Beispiel\. Dreieck ABC/ })).toBeInTheDocument()
+    const lines = within(card.getByRole('list', { name: 'Lösungsweg' })).getAllByRole('listitem')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toHaveClass('solution-result')
+    expect(lines[0]).toHaveTextContent('Die Winkelsumme im Dreieck beträgt 180°.')
+  })
+
+  it('shows a worked construction on the sheet with its steps', () => {
+    renderAt('/geometrie/winkel-und-dreiecke/konstruktion')
+    const card = within(screen.getByRole('article', { name: 'Beispiel 1: Drei Seiten (SSS)' }))
+    expect(card.getByRole('img', { name: /^Konstruktion zum Beispiel\. Konstruktionsblatt, 12 mal 10 cm/ })).toBeInTheDocument()
+    const lines = within(card.getByRole('list', { name: 'Lösungsweg' })).getAllByRole('listitem')
+    expect(lines[0]).toHaveTextContent('Zeichne die Strecke AB mit c = 6 cm.')
+    expect(lines.at(-1)).toHaveClass('solution-result')
   })
 
   it('shows the figure of a worked example about areas and solves a Rückwärts task line by line', () => {

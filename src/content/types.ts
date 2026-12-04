@@ -1,5 +1,5 @@
 import type { Card } from '../cards/types'
-import type { EquationTask, FunctionTask, GeometryTask, Task } from '../math'
+import type { ConstructionTask, EquationTask, FunctionTask, GeometryTask, Task } from '../math'
 
 /** A paragraph or list item in explanation markup (see markup.ts). */
 export type Markup = string
@@ -8,14 +8,15 @@ export type Markup = string
 export type GeometryExampleTask = Extract<GeometryTask, { kind: 'area' | 'perimeter' | 'reverse' }>
 
 /** The task of a worked example. */
-export type ExampleTask = Task | EquationTask | FunctionTask | GeometryExampleTask
+export type ExampleTask = Task | EquationTask | FunctionTask | GeometryExampleTask | ConstructionTask
 
 /**
  * A fully worked example; the solution steps come from the math core. Term
  * subtopics use a `Task`, equation subtopics an `EquationTask` (see
  * `isEquationTask`), function subtopics a `FunctionTask` (see
  * `isFunctionTask`), geometry subtopics a `GeometryExampleTask` (see
- * `isGeometryTask`).
+ * `isGeometryTask`), angles and constructions a `ConstructionTask` (see
+ * `isConstructionTask`).
  */
 export interface WorkedExample {
   title: string
@@ -97,6 +98,21 @@ export function isFunctionTask(task: ExampleTask): task is FunctionTask {
 /** True if the example is about an area or a perimeter (a Rückwärts task carries an equation as well). */
 export function isGeometryTask(task: ExampleTask): task is GeometryExampleTask {
   return 'shape' in task
+}
+
+/** The kinds of `ConstructionTask`: angle calculations, measured and drawn angles, constructions. */
+const CONSTRUCTION_TASK_KINDS: ReadonlySet<string> = new Set<ConstructionTask['kind']>([
+  'angle-calculation',
+  'measure-angle',
+  'draw-angle',
+  'construct-triangle',
+  'perpendicular-bisector',
+  'angle-bisector',
+])
+
+/** True if the example is about angles or a construction. */
+export function isConstructionTask(task: ExampleTask): task is ConstructionTask {
+  return 'kind' in task && CONSTRUCTION_TASK_KINDS.has(task.kind)
 }
 
 /** True if the example is a linear equation solved line by line. */

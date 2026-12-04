@@ -429,6 +429,7 @@ export {
 } from './tearCorners'
 export {
   buildConstructionSteps,
+  buildConstructionStepsOf,
   constructionStepsFrame,
   constructionStepsProblems,
   constructionStepsTask,

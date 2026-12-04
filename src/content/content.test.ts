@@ -4,8 +4,14 @@ import { describe, expect, it } from 'vitest'
 import {
   ALL_SUBTOPIC_IDS,
   areEquivalent,
+  checkAngleBisector,
+  checkAngleCalculation,
+  checkAngleValue,
   checkAnswer,
   checkCalculation,
+  checkConstructedTriangle,
+  checkDrawnAngle,
+  checkPerpendicularBisector,
   checkDrawnLine,
   checkFunction,
   checkFunctionValue,
@@ -17,6 +23,7 @@ import {
   DECIMAL,
   functionToText,
   geometryNumberToText,
+  isConstructionSubtopic,
   isFunctionSubtopic,
   isGeometrySubtopic,
   equalSolutionSets,
@@ -37,8 +44,10 @@ import {
   toLatex,
   toPolynomial,
   toText,
+  triangleCase,
   valueAt as functionValueAt,
   withUnit,
+  type ConstructionTask,
   type EquationTask,
   type FunctionTask,
   type ShapeKind,
@@ -69,6 +78,7 @@ import {
   termToLatex,
 } from './markup'
 import {
+  isConstructionTask,
   isEquationTask,
   isFunctionTask,
   isGeometryTask,
@@ -96,6 +106,14 @@ const SHAPE_OF: Readonly<Record<string, ShapeKind>> = {
   dreieck: 'triangle',
   raute: 'rhombus',
   trapez: 'trapezoid',
+}
+
+/** The widgets each subtopic about angles and constructions must use, by the last segment of its id. */
+const ANGLE_WIDGETS: Readonly<Record<string, readonly CardWidget['kind'][]>> = {
+  'winkel-messen': ['protractor'],
+  winkelsumme: ['angle-sum', 'tear-corners'],
+  konstruktion: ['construction-steps'],
+  'besondere-konstruktionen': ['construction-steps'],
 }
 
 /** A number with decimals, e.g. `6,5` or `6.5`. */
@@ -138,6 +156,48 @@ function expectGeometryResultAccepted(task: GeometryExampleTask) {
   }
   const { calculation } = task
   expect(checkCalculation(calculation, calculation.answer, calculation.unit).kind).toBe('correct')
+}
+
+/** The result of an example about angles or a construction, given as the learner would, is accepted. */
+function expectConstructionResultAccepted(task: ConstructionTask) {
+  switch (task.kind) {
+    case 'angle-calculation':
+      expect(checkAngleCalculation(task.calculation, task.calculation.answer).kind).toBe('correct')
+      break
+    case 'measure-angle':
+      expect(checkAngleValue({ name: task.name, value: task.value }, String(task.value)).kind).toBe('correct')
+      expect(checkAngleValue({ name: task.name, value: task.value }, `${task.name} = ${task.value}°`).kind).toBe('correct')
+      break
+    case 'draw-angle':
+      expect(checkDrawnAngle(task, task.solution).kind).toBe('correct')
+      break
+    case 'construct-triangle':
+      expect(checkConstructedTriangle(task.given, task.solution).kind).toBe('correct')
+      break
+    case 'perpendicular-bisector':
+      expect(checkPerpendicularBisector(task.ends, task.solution).kind).toBe('correct')
+      break
+    case 'angle-bisector':
+      expect(checkAngleBisector(task.vertex, task.legs, [task.vertex, task.solution]).kind).toBe('correct')
+      break
+  }
+}
+
+/** Short summary of an example about angles or a construction, for the list of planned examples. */
+function constructionSummary(task: ConstructionTask): string {
+  switch (task.kind) {
+    case 'angle-calculation':
+      return `angle-calculation → ${task.calculation.unknown} = ${task.calculation.value}°`
+    case 'measure-angle':
+    case 'draw-angle':
+      return `${task.kind} → ${task.name} = ${task.value}°`
+    case 'construct-triangle':
+      return `construct-triangle → ${triangleCase(task.given)}`
+    case 'perpendicular-bisector':
+      return 'perpendicular-bisector'
+    case 'angle-bisector':
+      return `angle-bisector → ${task.value}°`
+  }
 }
 
 /** Checks the worked solution of an equation line by line, including the solution set. */
@@ -335,6 +395,29 @@ describe('markup', () => {
     expect(() => readGeometrySegment('12 = ')).toThrow(/Not a calculation or an equation/)
   })
 
+  it('reads chains of angles with α–δ and degrees', () => {
+    expect(readGeometrySegment('γ = 180° − α − β = 180° − 50° − 60° = 70°')).toEqual({
+      kind: 'calculation',
+      pieces: ['\\gamma', '= 180^\\circ - \\alpha - \\beta', '= 180^\\circ - 50^\\circ - 60^\\circ', '= 70^\\circ'],
+      values: [Rational.of(70), Rational.of(70)],
+    })
+    expect(readGeometrySegment('α = 180° : 3 = 60°').pieces).toEqual(['\\alpha', '= 180^\\circ : 3', '= 60^\\circ'])
+    expect(readGeometrySegment('α = (180° − γ) : 2').pieces).toEqual(['\\alpha', '= (180^\\circ - \\gamma) : 2'])
+    expect(readGeometrySegment('α + β + γ = 180°')).toEqual({
+      kind: 'calculation',
+      pieces: ['\\alpha + \\beta + \\gamma', '= 180^\\circ'],
+      values: [Rational.of(180)],
+    })
+    expect(readGeometrySegment('α = γ').values).toEqual([])
+    expect(readGeometrySegment('α = 360° − 110° = 250°').values.map((v) => v.toString())).toEqual(['250', '250'])
+  })
+
+  it('rejects angle chains with other letters or a stray degree sign', () => {
+    expect(() => readGeometrySegment('γ = 180° − x')).toThrow(/Not an angle term/)
+    expect(() => readGeometrySegment('α = °50')).toThrow(/Not an angle term/)
+    expect(() => readGeometrySegment('α = ')).toThrow(/Empty term/)
+  })
+
   it('keeps multiplication dots written in the source', () => {
     expect(chainToLatex('3·(-5) = -15')).toBe('3 \\cdot (-5) = -15')
     expect(chainToLatex('2·x·5 = 10x')).toBe('2 \\cdot x \\cdot 5 = 10x')
@@ -412,6 +495,12 @@ describe('formula sheet', () => {
     expect(entryLatex(findFormula('perimeter-rhombus'))).toBe('u = 4 \\cdot a')
   })
 
+  it('has the groups of angles and constructions', () => {
+    expect(formulaGroupsOf('geometrie', 'winkel-und-dreiecke').map((g) => g.title)).toEqual(['Winkel', 'Konstruktion'])
+    expect(entryLatex(findFormula('angle-sum'))).toBe('\\alpha + \\beta + \\gamma = 180^\\circ')
+    expect(entryLatex(findFormula('congruence-wsw'))).toBe('c,\\ \\alpha,\\ \\beta \\quad (\\alpha + \\beta < 180^\\circ)')
+  })
+
   it('shows the three binomial formulas in school notation', () => {
     const latex = formulaGroupsOf('algebra', 'terme').find((g) => g.title === 'Binomische Formeln')?.formulas.map(entryLatex)
     expect(latex).toEqual([
@@ -454,6 +543,11 @@ describe('topic content', () => {
         const shape = SHAPE_OF[topic.split('/').at(-1)!]
         if (shape === 'parallelogram') expect(kinds.has('shear')).toBe(true)
         else expect(cards.some((c) => c.widget?.kind === 'decompose' && c.widget.shape === shape)).toBe(true)
+      } else if (isConstructionSubtopic(topic)) {
+        // Angles are measured with the set square, the angle sum is shown by dragging and by tearing off the corners, constructions step by step.
+        const expected = ANGLE_WIDGETS[topic.split('/').at(-1)!] ?? []
+        expect(expected.length).toBeGreaterThan(0)
+        for (const kind of expected) expect(kinds.has(kind), kind).toBe(true)
       } else expect([kinds.has('balance'), kinds.has('equation-steps')]).toEqual([true, true])
     })
 
@@ -560,6 +654,11 @@ describe('topic content', () => {
       })
 
       it('has a worked solution whose result is accepted as correct', () => {
+        if (isConstructionTask(task)) {
+          expect(task.steps.length).toBeGreaterThan(0)
+          expectConstructionResultAccepted(task)
+          return
+        }
         if (isGeometryTask(task)) {
           expect(task.steps.length).toBeGreaterThan(0)
           expectGeometryResultAccepted(task)
@@ -582,6 +681,10 @@ describe('topic content', () => {
       })
 
       it('typesets prompt and steps with KaTeX', () => {
+        if (isConstructionTask(task)) {
+          for (const step of task.steps) if (step.latex) expect(() => renderStrict(step.latex!), step.latex).not.toThrow()
+          return
+        }
         if (isGeometryTask(task)) {
           const latex = [
             ...task.steps.map((step) => step.latex),
@@ -617,7 +720,9 @@ describe('topic content', () => {
       ALL_SUBTOPIC_IDS.map((topic) => [
         topic,
         subtopicContent[topic].examples.map(({ task }) =>
-          isGeometryTask(task)
+          isConstructionTask(task)
+            ? constructionSummary(task)
+            : isGeometryTask(task)
             ? task.kind === 'reverse'
               ? `reverse → ${task.unknown} = ${withUnit(task.result, task.unit)}`
               : `${task.kind} → ${withUnit(task.calculation.value, task.calculation.unit)}`
@@ -665,6 +770,29 @@ describe('topic content', () => {
         'intersection → S(2|5)',
         'intersection → L = { }',
         'intersection → L = ℚ',
+      ],
+      'geometrie/winkel-und-dreiecke/winkel-messen': [
+        'measure-angle → α = 47°',
+        'measure-angle → α = 250°',
+        'draw-angle → α = 130°',
+        'angle-calculation → β = 115°',
+      ],
+      'geometrie/winkel-und-dreiecke/winkelsumme': [
+        'angle-calculation → γ = 70°',
+        'angle-calculation → β = 55°',
+        'angle-calculation → α = 70°',
+        'angle-calculation → δ = 115°',
+      ],
+      'geometrie/winkel-und-dreiecke/konstruktion': [
+        'construct-triangle → sss',
+        'construct-triangle → sws',
+        'construct-triangle → wsw',
+      ],
+      'geometrie/winkel-und-dreiecke/besondere-konstruktionen': [
+        'construct-triangle → sss',
+        'construct-triangle → sws',
+        'perpendicular-bisector',
+        'angle-bisector → 70°',
       ],
       'geometrie/vierecke-und-flaechen/parallelogramm': ['area → 26 cm²', 'area → 15 cm²', 'perimeter → 16 cm', 'reverse → h = 4 cm'],
       'geometrie/vierecke-und-flaechen/dreieck': ['area → 12 cm²', 'area → 7,5 cm²', 'perimeter → 12 cm', 'reverse → g = 8 cm'],

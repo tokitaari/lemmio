@@ -112,7 +112,7 @@ describe('catalog lookups', () => {
 describe('school years', () => {
   it('collects the years of the catalog, ascending and without duplicates', () => {
     expect(gradesOf(sample)).toEqual([8, 9])
-    expect(gradesOf(catalog)).toEqual([8])
+    expect(gradesOf(catalog)).toEqual([7, 8])
     expect(gradesOf([])).toEqual([])
   })
 

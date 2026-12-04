@@ -84,11 +84,11 @@ const KINDS: Readonly<Record<ConstructionTopic, readonly ConstructionTaskKind[]>
 }
 
 describe('construction register', () => {
-  it('has the four subtopics, which join ALL_SUBTOPIC_IDS only with the contents', () => {
+  it('has the four subtopics, which are part of ALL_SUBTOPIC_IDS', () => {
     expect([...CONSTRUCTION_SUBTOPIC_IDS].sort()).toEqual([MEASURE, ANGLE_SUM, CONSTRUCTION, SPECIAL].sort())
     for (const id of CONSTRUCTION_SUBTOPIC_IDS) {
       expect(isConstructionSubtopic(id)).toBe(true)
-      expect((ALL_SUBTOPIC_IDS as readonly string[]).includes(id)).toBe(false)
+      expect((ALL_SUBTOPIC_IDS as readonly string[]).includes(id)).toBe(true)
     }
     expect(isConstructionSubtopic('geometrie/vierecke-und-flaechen/dreieck')).toBe(false)
   })

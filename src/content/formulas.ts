@@ -192,6 +192,80 @@ export const formulaSheets: Readonly<Record<string, readonly FormulaGroup[]>> = 
       ],
     },
   ],
+  'geometrie/winkel-und-dreiecke': [
+    {
+      title: 'Winkel',
+      formulas: [
+        {
+          kind: 'statement',
+          id: 'angle-supplementary',
+          name: 'Nebenwinkel ergänzen sich zu 180°',
+          latex: String.raw`\alpha + \beta = 180^\circ`,
+        },
+        {
+          kind: 'statement',
+          id: 'angle-vertical',
+          name: 'Scheitelwinkel sind gleich groß',
+          latex: String.raw`\alpha = \gamma,\ \beta = \delta`,
+        },
+        {
+          kind: 'statement',
+          id: 'angle-sum',
+          name: 'Winkelsumme im Dreieck',
+          latex: String.raw`\alpha + \beta + \gamma = 180^\circ`,
+        },
+        {
+          kind: 'statement',
+          id: 'angle-exterior',
+          name: 'Außenwinkel bei C: so groß wie die beiden anderen Innenwinkel zusammen',
+          latex: String.raw`\delta = \alpha + \beta`,
+        },
+        {
+          kind: 'statement',
+          id: 'angle-base',
+          name: 'Gleichschenkliges Dreieck mit der Basis c: gleich große Basiswinkel',
+          latex: String.raw`\alpha = \beta = (180^\circ - \gamma) : 2`,
+          condition: String.raw`a = b`,
+        },
+        {
+          kind: 'statement',
+          id: 'angle-equilateral',
+          name: 'Gleichseitiges Dreieck',
+          latex: String.raw`\alpha = \beta = \gamma = 60^\circ`,
+        },
+      ],
+    },
+    {
+      title: 'Konstruktion',
+      formulas: [
+        {
+          kind: 'statement',
+          id: 'congruence-sss',
+          name: 'Eindeutig konstruierbar aus drei Seiten (SSS)',
+          latex: String.raw`a,\ b,\ c`,
+        },
+        {
+          kind: 'statement',
+          id: 'congruence-sws',
+          name: 'Eindeutig konstruierbar aus zwei Seiten und dem Winkel dazwischen (SWS)',
+          latex: String.raw`b,\ c,\ \alpha`,
+        },
+        {
+          kind: 'statement',
+          id: 'congruence-wsw',
+          name: 'Eindeutig konstruierbar aus einer Seite und den beiden anliegenden Winkeln (WSW)',
+          latex: String.raw`c,\ \alpha,\ \beta`,
+          condition: String.raw`\alpha + \beta < 180^\circ`,
+        },
+        {
+          kind: 'statement',
+          id: 'triangle-inequality',
+          name: 'Dreiecksungleichung: Zwei Seiten zusammen sind länger als die dritte',
+          latex: String.raw`a + b > c,\ a + c > b,\ b + c > a`,
+        },
+      ],
+    },
+  ],
   'geometrie/vierecke-und-flaechen': [
     {
       title: 'Flächeninhalt',

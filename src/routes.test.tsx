@@ -18,7 +18,7 @@ describe('Routing and layout', () => {
   it('shows all subtopics on the home page', () => {
     renderAt('/')
     expect(screen.getByRole('heading', { level: 1, name: /Willkommen bei Lemmio/ })).toBeInTheDocument()
-    expect(subtopics).toHaveLength(14)
+    expect(subtopics).toHaveLength(18)
     const main = within(screen.getByRole('main'))
     for (const { subtopic } of subtopics) {
       // The link name starts with the title and goes on with the summary, which may name another subtopic.
@@ -46,6 +46,10 @@ describe('Routing and layout', () => {
       '/funktionen/lineare-funktionen/gleichung-aufstellen',
       '/funktionen/lineare-funktionen/punktprobe-nullstelle',
       '/funktionen/lineare-funktionen/schnittpunkt',
+      '/geometrie/winkel-und-dreiecke/winkel-messen',
+      '/geometrie/winkel-und-dreiecke/winkelsumme',
+      '/geometrie/winkel-und-dreiecke/konstruktion',
+      '/geometrie/winkel-und-dreiecke/besondere-konstruktionen',
       '/geometrie/vierecke-und-flaechen/parallelogramm',
       '/geometrie/vierecke-und-flaechen/dreieck',
       '/geometrie/vierecke-und-flaechen/raute',
@@ -85,6 +89,8 @@ describe('Routing and layout', () => {
     '/algebra/lineare-gleichungen/umformen',
     '/funktionen/lineare-funktionen/schnittpunkt',
     '/geometrie/vierecke-und-flaechen/trapez',
+    '/geometrie/winkel-und-dreiecke/winkel-messen',
+    '/geometrie/winkel-und-dreiecke/konstruktion',
   ])('does not mention "Einheit" on %s', (path) => {
     renderAt(path)
     expect(document.body).not.toHaveTextContent(/einheit/i)
