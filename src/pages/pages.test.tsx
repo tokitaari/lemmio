@@ -22,6 +22,7 @@ import {
   isConstructionSubtopic,
   SUBTOPIC_IDS,
 } from '../math'
+import { isAnglePracticeSubtopic } from '../practice/constructionSession'
 import { TASK_PRACTICE_SUBTOPIC_IDS } from '../practice/functionSession'
 import { generateIntersectionSeries } from '../practice/intersectionSession'
 import { routes } from '../routes'
@@ -147,7 +148,25 @@ describe('topic page', () => {
     expect(practice.queryByText(/folgen bald/)).not.toBeInTheDocument()
   })
 
-  it.each(CONSTRUCTION_SUBTOPIC_IDS)('%s announces its practice', (topic) => {
+  it('has the practice of angles about measuring: the first task is measured on the board', () => {
+    renderAt('/geometrie/winkel-und-dreiecke/winkel-messen')
+    const practice = within(screen.getByRole('region', { name: 'Übung' }))
+    expect(practice.getByText('Aufgabe 1 von 10')).toBeInTheDocument()
+    expect(practice.getByRole('application', { name: /^Blatt: Winkel α messen\./ })).toBeInTheDocument()
+    expect(practice.getByLabelText('Gemessener Winkel')).toBeInTheDocument()
+    expect(practice.queryByText(/folgen bald/)).not.toBeInTheDocument()
+  })
+
+  it('has the practice of angles about the angle sum: the first task is a calculation', () => {
+    renderAt('/geometrie/winkel-und-dreiecke/winkelsumme')
+    const practice = within(screen.getByRole('region', { name: 'Übung' }))
+    expect(practice.getByText('Aufgabe 1 von 10')).toBeInTheDocument()
+    expect(practice.getByRole('img', { name: /^Figur zur Aufgabe\./ })).toBeInTheDocument()
+    expect(practice.getByLabelText('Deine Rechnung')).toBeInTheDocument()
+    expect(practice.queryByText(/folgen bald/)).not.toBeInTheDocument()
+  })
+
+  it.each(CONSTRUCTION_SUBTOPIC_IDS.filter((id) => !isAnglePracticeSubtopic(id)))('%s announces its practice', (topic) => {
     renderAt(`/${topic}`)
     const practice = within(screen.getByRole('region', { name: 'Übung' }))
     expect(practice.getByText('Übungsaufgaben zu diesem Teilthema folgen bald.')).toBeInTheDocument()

@@ -1630,6 +1630,15 @@ p .tex {
   stroke: var(--text);
 }
 
+/* The learner's own lines in the model solution of the practice. */
+.board-attempt {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+}
+
 .board-circle {
   fill: none;
   stroke: var(--muted);
