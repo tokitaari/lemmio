@@ -38,6 +38,7 @@ interface ConstructionPracticeProps {
 
 type TextTask = Extract<ConstructionTask, { kind: 'angle-calculation' | 'measure-angle' }>
 type DrawTask = Extract<ConstructionTask, { kind: 'draw-angle' }>
+type BoardTask = Extract<ConstructionTask, { kind: 'measure-angle' | 'draw-angle' }>
 
 /** Degrees as text with a decimal comma, e.g. 127,5°. */
 function degrees(value: number): string {
@@ -69,7 +70,10 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
   const task = currentConstructionTask(session)
   const finished = isTaskFinished(session)
   const over = isSeriesOver(session)
-  const startBoard = useMemo(() => (task && task.kind !== 'angle-calculation' ? createBoard(task.figure) : null), [task])
+  // Narrowed once here: JSX conditions do not narrow `task` for later expressions.
+  const textTask: TextTask | null = task?.kind === 'angle-calculation' || task?.kind === 'measure-angle' ? task : null
+  const boardTask: BoardTask | null = task?.kind === 'measure-angle' || task?.kind === 'draw-angle' ? task : null
+  const startBoard = useMemo(() => (boardTask ? createBoard(boardTask.figure) : null), [boardTask])
   const boardState = board && board.index === session.index ? board.state : startBoard
 
   useEffect(() => {
@@ -161,16 +165,16 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
             </div>
           )}
 
-          {!finished && task.kind !== 'angle-calculation' && boardState && (
+          {!finished && boardTask && boardState && (
             <div ref={boardRef} className="construction-practice-board">
               {/* Keyed by the task: tool and cursor of the board start fresh. */}
               <ConstructionBoard
-                key={`${session.index}-${task.key}`}
+                key={`${session.index}-${boardTask.key}`}
                 state={boardState}
                 onChange={onBoard}
                 tools={['set-square']}
-                setSquare={task.kind === 'measure-angle' ? 'read' : 'full'}
-                label={task.kind === 'measure-angle' ? `Blatt: Winkel ${task.name} messen` : `Blatt: Winkel ${task.name} antragen`}
+                setSquare={boardTask.kind === 'measure-angle' ? 'read' : 'full'}
+                label={`Blatt: Winkel ${boardTask.name} ${boardTask.kind === 'measure-angle' ? 'messen' : 'antragen'}`}
               />
             </div>
           )}
@@ -179,10 +183,10 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
             {session.feedback && <FeedbackMessage feedback={session.feedback} task={task} />}
           </div>
 
-          {!finished && task.kind !== 'draw-angle' && (
+          {!finished && textTask && (
             <TextEntry
               id={`${ids}-text`}
-              task={task}
+              task={textTask}
               value={text}
               onChange={setText}
               onSubmit={onSubmitText}
