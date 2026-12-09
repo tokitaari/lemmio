@@ -36,6 +36,13 @@ interface ConstructionSheetProps {
   task: ConstructionTask
   /** Start of the accessible name, e.g. "Konstruktion zum Beispiel". */
   label: string
+  /**
+   * The learner's own lines and circles, drawn dashed in red over the solution
+   * (model solution of the practice); described at the end of the name.
+   */
+  attempt?: readonly BoardObject[]
+  /** Text for the attempt in the accessible name, e.g. "Dein Schenkel gestrichelt in Rot". */
+  attemptLabel?: string
 }
 
 /**
@@ -43,12 +50,13 @@ interface ConstructionSheetProps {
  * board, without animation and without controls: squared paper, the given
  * figure in the text colour, every line, ray and circle of the worked
  * solution (circles thin and cut at the edge), the angle marks, an unused
- * second intersection as a small "×" and the named points. Used by the
- * worked examples; the steps stand in a list next to it
+ * second intersection as a small "×" and the named points; optionally the
+ * learner's own lines dashed in red (`attempt`). Used by the worked examples
+ * and the model solution of the practice; the steps stand in a list next to it
  * (`ConstructionSolutionSteps`). The card widget `construction-steps` shows
  * the same frames one by one.
  */
-export default function ConstructionSheet({ task, label }: ConstructionSheetProps) {
+export default function ConstructionSheet({ task, label, attempt = [], attemptLabel }: ConstructionSheetProps) {
   const model = useMemo(() => buildConstructionStepsOf(task), [task])
   const frame = constructionStepsFrame(model, constructionStepsTotal(model))
   const names = boardNamePlaces(frame.state)
@@ -63,7 +71,9 @@ export default function ConstructionSheet({ task, label }: ConstructionSheetProp
       className="construction-steps-svg construction-sheet"
       viewBox={`${-MARGIN} ${-MARGIN} ${width + 2 * MARGIN} ${height + 2 * MARGIN}`}
       role="img"
-      aria-label={`${label}. Konstruktionsblatt, ${sheet.width} mal ${sheet.height} cm. ${task.instruction}`}
+      aria-label={`${label}. Konstruktionsblatt, ${sheet.width} mal ${sheet.height} cm. ${task.instruction}${
+        attempt.length > 0 && attemptLabel ? ` ${attemptLabel}.` : ''
+      }`}
     >
       <defs>
         <clipPath id={clipId}>
@@ -104,6 +114,16 @@ export default function ConstructionSheet({ task, label }: ConstructionSheetProp
           {frame.marks.map((mark) => (
             <AngleMarkDrawing key={`${mark.id}-arc`} mark={mark} toView={view} part="arc" />
           ))}
+          {attempt.map((object) => {
+            if (object.kind === 'circle') {
+              const c = view(object.center)
+              return <circle key={object.id} className="board-attempt" cx={c.x} cy={c.y} r={object.radius * SCALE} />
+            }
+            const line = lineOf(object, sheet)
+            return line ? (
+              <line key={object.id} className="board-attempt" x1={line.a.x} y1={line.a.y} x2={line.b.x} y2={line.b.y} />
+            ) : null
+          })}
         </g>
 
         {frame.crosses.map((cross) => {
