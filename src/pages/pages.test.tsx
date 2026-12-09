@@ -22,7 +22,6 @@ import {
   isConstructionSubtopic,
   SUBTOPIC_IDS,
 } from '../math'
-import { isAnglePracticeSubtopic } from '../practice/constructionSession'
 import { TASK_PRACTICE_SUBTOPIC_IDS } from '../practice/functionSession'
 import { generateIntersectionSeries } from '../practice/intersectionSession'
 import { routes } from '../routes'
@@ -166,10 +165,18 @@ describe('topic page', () => {
     expect(practice.queryByText(/folgen bald/)).not.toBeInTheDocument()
   })
 
-  it.each(CONSTRUCTION_SUBTOPIC_IDS.filter((id) => !isAnglePracticeSubtopic(id)))('%s announces its practice', (topic) => {
+  it.each(CONSTRUCTION_SUBTOPIC_IDS)('%s has its practice instead of an announcement', (topic) => {
     renderAt(`/${topic}`)
     const practice = within(screen.getByRole('region', { name: 'Übung' }))
-    expect(practice.getByText('Übungsaufgaben zu diesem Teilthema folgen bald.')).toBeInTheDocument()
+    expect(practice.getByText('Aufgabe 1 von 10')).toBeInTheDocument()
+    expect(practice.queryByText(/folgen bald/)).not.toBeInTheDocument()
+  })
+
+  it('has the practice of constructions: the first task is a triangle on the board', () => {
+    renderAt('/geometrie/winkel-und-dreiecke/konstruktion')
+    const practice = within(screen.getByRole('region', { name: 'Übung' }))
+    expect(practice.getByRole('application', { name: /^Blatt: Dreieck ABC konstruieren\./ })).toBeInTheDocument()
+    expect(practice.getByRole('radio', { name: 'Punkt benennen' })).toBeInTheDocument()
   })
 
   it('shows the figure of a worked angle calculation and its chain', () => {

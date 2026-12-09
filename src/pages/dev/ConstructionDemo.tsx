@@ -16,8 +16,8 @@ import {
   type BisectorCheckResult,
   type ConstructionTask,
   type Pt,
-  type VertexName,
 } from '../../math'
+import { namesToGive } from '../../practice/constructionSession'
 
 /**
  * Demo of the construction board at /dev/konstruktion, for checking it in
@@ -71,7 +71,6 @@ const MEASURE_ACUTE = expectKind(buildMeasureAngleTask(47, 20), 'measure-angle')
 const MEASURE_REFLEX = expectKind(buildMeasureAngleTask(250, 30), 'measure-angle')
 const DRAW_OBTUSE = expectKind(buildDrawAngleTask(130, 25), 'draw-angle')
 const DRAW_REFLEX = expectKind(buildDrawAngleTask(300, 200), 'draw-angle')
-const VERTICES: readonly VertexName[] = ['A', 'B', 'C']
 const PERPENDICULAR = expectKind(buildPerpendicularBisectorTask(6, 20), 'perpendicular-bisector')
 const BISECTOR = expectKind(buildAngleBisectorTask(70, 15), 'angle-bisector')
 
@@ -102,7 +101,8 @@ function bisectorText(result: BisectorCheckResult, what: string): string {
 /** A triangle from SSS, SWS or WSW; the learner names the two vertices that are not given. */
 function Triangle({ task, id, title }: { task: Extract<ConstructionTask, { kind: 'construct-triangle' }>; id: string; title: string }) {
   const [state, setState] = useState(() => createBoard(task.figure))
-  const names = VERTICES.filter((v) => v !== task.start.vertex)
+  // In the order of the model solution: after the start the next vertex, then the third.
+  const names = namesToGive(task)
   const result = checkConstructedTriangle(task.given, {
     A: pointNamed(state, 'A'),
     B: pointNamed(state, 'B'),

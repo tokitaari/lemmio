@@ -59,7 +59,11 @@ export interface ConstructionBoardProps {
   onChange: (state: BoardState) => void
   /** Tools in the radio group; by default all, the name tool only with `pointNames`. */
   tools?: readonly BoardTool[]
-  /** Names the learner may give to snap points, in order, e.g. ["C"]. */
+  /**
+   * Names the learner may give to snap points, e.g. ["B", "C"]. While more
+   * than one is free, the name tool shows a radio group "Name"; the first
+   * free name in this order is chosen at the start.
+   */
   pointNames?: readonly string[]
   /** Accessible name in front of the sheet description. */
   label?: string
@@ -143,6 +147,8 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
   const [hover, setHover] = useState<Pt | null>(null)
   const [focused, setFocused] = useState(false)
   const [announcement, setAnnouncement] = useState('')
+  // The name the learner picked in the group "Name"; it goes first while it is free.
+  const [chosenName, setChosenName] = useState<string | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const ids = useId().replace(/[^a-zA-Z0-9_-]/g, '')
@@ -152,7 +158,10 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
   const snaps = useMemo(() => snapPoints(state), [state])
   const marks = useMemo(() => boardMarks(state), [state])
   const namePlaces = useMemo(() => boardNamePlaces(state), [state])
-  const nextName = nextPointName(state, pointNames)
+  const freeNames = pointNames.filter((name) => !state.objects.some((o) => o.kind === 'point' && o.name === name))
+  const names =
+    chosenName && freeNames.includes(chosenName) ? [chosenName, ...pointNames.filter((name) => name !== chosenName)] : pointNames
+  const nextName = nextPointName(state, names)
   const activeTool = toolList.includes(tool) ? tool : (toolList[0] ?? 'ruler')
 
   const draw = (draft: Draft, next: BoardCursor) => {
@@ -173,7 +182,7 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
     if (e.altKey || e.ctrlKey || e.metaKey) return
     const key = boardKey(e.key)
     if (!key) return
-    const outcome = keyStep(state, snaps, activeTool, cursor, key, pointNames, setSquare)
+    const outcome = keyStep(state, snaps, activeTool, cursor, key, names, setSquare)
     if (!outcome) return
     // Handled here, so the card deck does not turn the card and the page does not scroll.
     e.preventDefault()
@@ -239,7 +248,7 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
         return
       }
       if (activeTool === 'name') {
-        const draft = nameDraft(state, snap.at, pointNames)
+        const draft = nameDraft(state, snap.at, names)
         if (typeof draft === 'string') {
           setAnnouncement(draft)
           setCursor({ step: 'choose', at: snap.at })
@@ -386,6 +395,24 @@ export default function ConstructionBoard({ state, onChange, tools, pointNames =
           </label>
         ))}
       </fieldset>
+
+      {activeTool === 'name' && freeNames.length > 1 && (
+        <fieldset className="board-tools board-names">
+          <legend>Name</legend>
+          {freeNames.map((name) => (
+            <label key={name} className="board-tool">
+              <input
+                type="radio"
+                name={`${ids}-name`}
+                value={name}
+                checked={nextName === name}
+                onChange={() => setChosenName(name)}
+              />
+              <span>{name}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <p className="board-hint">{stepHint(activeTool, cursor, nextName, setSquare)}</p>
 

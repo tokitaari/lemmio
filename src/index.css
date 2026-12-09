@@ -1566,6 +1566,11 @@ p .tex {
   accent-color: var(--accent);
 }
 
+/* Choice of the name with the name tool ("Name: B / C"), only while more than one is free. */
+.board-names .board-tool span {
+  font-weight: 600;
+}
+
 .board-hint {
   margin: 0 0 0.5rem;
   color: var(--muted);
@@ -1628,6 +1633,12 @@ p .tex {
 .board-segment.is-given,
 .board-line.is-given {
   stroke: var(--text);
+}
+
+/* Sides and angles of a wrong triangle in the practice: "b ist in deinem Dreieck 5,5 cm statt 5 cm." */
+.construction-elements {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
 }
 
 /* The learner's own lines in the model solution of the practice. */
