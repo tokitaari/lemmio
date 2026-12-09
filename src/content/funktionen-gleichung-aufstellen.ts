@@ -90,7 +90,7 @@ export const funktionenGleichungAufstellen: SubtopicContent = {
         kind: 'choice',
         prompt: 'Welchen der beiden Punkte setzt du ein, um $n$ zu bestimmen?',
         options: [
-          { text: 'Egal, beide ergeben dasselbe $n$.', correct: true },
+          { text: 'Egal, beide ergeben dasselbe n.', correct: true },
           { text: 'Nur den ersten Punkt P.', feedback: 'Beide Punkte liegen auf der Geraden, also passen beide.' },
           { text: 'Beide gleichzeitig.', feedback: 'Ein Punkt genügt. Der andere eignet sich für die Probe.' },
         ],

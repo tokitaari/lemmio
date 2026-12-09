@@ -66,7 +66,7 @@ export const geometrieRaute: SubtopicContent = {
         kind: 'choice',
         prompt: 'Eine Raute hat $geo: e = 7 cm$ und $geo: f = 3 cm$. Wie groß ist A?',
         options: [
-          { text: '$geo: A = 7 · 3 : 2 = 10,5 cm²$', correct: true },
+          { text: '10,5 cm²', correct: true },
           { text: '21 cm²', feedback: 'Das ist das ganze Rechteck. Die Raute ist die Hälfte.' },
           { text: '20 cm', feedback: 'Das ist $2 · (7 + 3)$, und eine Fläche hat cm².' },
         ],
@@ -136,9 +136,9 @@ export const geometrieRaute: SubtopicContent = {
         kind: 'choice',
         prompt: 'Mia soll den Umfang einer Raute mit $geo: e = 6 cm$, $geo: f = 8 cm$ und $geo: a = 5 cm$ berechnen. Was ist richtig?',
         options: [
-          { text: '$geo: u = 4 · 5 = 20 cm$', correct: true },
-          { text: '$geo: u = 2 · (6 + 8) = 28 cm$', feedback: 'Die Diagonalen gehören nicht zum Rand der Raute.' },
-          { text: '24 cm²', feedback: 'Das ist der Flächeninhalt.' },
+          { text: 'u = 4 · 5 = 20 cm', correct: true },
+          { text: 'u = 2 · (6 + 8) = 28 cm', feedback: 'Die Diagonalen gehören nicht zum Rand der Raute.' },
+          { text: 'A = 6 · 8 : 2 = 24 cm²', feedback: 'Das ist der Flächeninhalt.' },
         ],
         explanation: 'Der Rand besteht aus vier Seiten der Länge 5 cm.',
       },

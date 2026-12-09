@@ -73,7 +73,7 @@ export const geometrieTrapez: SubtopicContent = {
         kind: 'choice',
         prompt: 'Ein Trapez hat $geo: a = 6 cm$, $geo: c = 3 cm$ und $geo: h = 3 cm$. Wie groß ist A?',
         options: [
-          { text: '$geo: A = (6 + 3) · 3 : 2 = 13,5 cm²$', correct: true },
+          { text: '13,5 cm²', correct: true },
           { text: '27 cm²', feedback: 'Das ist das verdoppelte Trapez. Teile noch durch 2.' },
           { text: '7,5 cm²', feedback: 'Die Klammer fehlt: Erst $a + c$, dann mal $h$.' },
         ],
@@ -147,7 +147,7 @@ export const geometrieTrapez: SubtopicContent = {
         kind: 'choice',
         prompt: 'Ben rechnet für ein Trapez mit $geo: a = 8 cm$, $geo: c = 4 cm$ und $geo: h = 3 cm$: $geo: A = 8 + 4 · 3 : 2 = 14 cm²$. Was ist falsch?',
         options: [
-          { text: 'Die Klammer um $a + c$ fehlt.', correct: true },
+          { text: 'Die Klammer um a + c fehlt.', correct: true },
           { text: 'Er hätte nicht durch 2 teilen dürfen.', feedback: 'Durch 2 ist richtig, das Trapez ist die Hälfte.' },
           { text: 'Die Einheit muss cm sein.', feedback: 'Für einen Flächeninhalt ist cm² richtig.' },
         ],

@@ -54,12 +54,12 @@ export const winkelMessen: SubtopicContent = {
         'Lege die Mitte des Geodreiecks auf den Scheitel S und die Nullkante auf den Schenkel SP.',
         'Lies an der Skala ab, die auf SP mit 0 beginnt: Dort, wo der Schenkel SQ sie kreuzt, steht die Größe des Winkels.',
       ],
-      widget: { kind: 'protractor', start: 47 },
+      widget: { kind: 'protractor', start: 30 },
       question: {
         kind: 'choice',
         prompt: 'Die Nullkante liegt auf SP, die äußere Skala beginnt dort mit 0. SQ kreuzt die Skalen bei 47 und bei 133. Wie groß ist α?',
         options: [
-          { text: '$geo: α = 47°$', correct: true },
+          { text: '47°', correct: true },
           { text: '133°', feedback: 'Diese Zahl gehört zur anderen Skala; sie beginnt auf der anderen Seite mit 0.' },
           { text: '90°', feedback: 'Der Winkel ist kleiner als ein rechter Winkel.' },
         ],
@@ -144,7 +144,7 @@ export const winkelMessen: SubtopicContent = {
         kind: 'choice',
         prompt: 'Zwei Geraden schneiden sich, es ist $geo: α = 30°$. Wie groß ist der Scheitelwinkel γ?',
         options: [
-          { text: '$geo: γ = 30°$', correct: true },
+          { text: '30°', correct: true },
           { text: '150°', feedback: '150° hat der Nebenwinkel β.' },
           { text: '60°', feedback: 'Scheitelwinkel sind gleich groß.' },
         ],

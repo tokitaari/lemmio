@@ -154,7 +154,7 @@ export const winkelsumme: SubtopicContent = {
         kind: 'choice',
         prompt: 'Es ist $geo: α = 50°$ und $geo: β = 60°$. Welche Rechnung für γ stimmt?',
         options: [
-          { text: '$geo: γ = 180° − 50° − 60° = 70°$', correct: true },
+          { text: 'γ = 180° − 50° − 60° = 70°', correct: true },
           { text: 'γ = 180° − 50° = 130°', feedback: 'β fehlt noch.' },
           { text: 'γ = 50° + 60° = 110°', feedback: 'Das ist der Außenwinkel δ bei C.' },
         ],

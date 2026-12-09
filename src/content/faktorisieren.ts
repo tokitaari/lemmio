@@ -136,7 +136,7 @@ export const faktorisieren: SubtopicContent = {
         kind: 'choice',
         prompt: 'Was machst du bei $2x^2+12x+18$ zuerst?',
         options: [
-          { text: 'Den Faktor $2$ ausklammern', correct: true },
+          { text: 'Den Faktor 2 ausklammern', correct: true },
           { text: 'Gleich eine binomische Formel anwenden', feedback: 'Das passt noch nicht: $2x^2$ ist kein Quadrat eines Terms mit ganzer Zahl. Erst nach dem Ausklammern.' },
           { text: 'Ausmultiplizieren', feedback: 'Das ist die Kontrolle am Schluss, nicht der erste Schritt.' },
         ],

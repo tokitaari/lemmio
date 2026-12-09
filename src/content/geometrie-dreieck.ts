@@ -91,7 +91,7 @@ export const geometrieDreieck: SubtopicContent = {
         kind: 'choice',
         prompt: 'Ein stumpfwinkliges Dreieck hat $geo: g = 5 cm$ und $geo: h = 3 cm$. Wie groß ist A?',
         options: [
-          { text: '$geo: A = 5 · 3 : 2 = 7,5 cm²$', correct: true },
+          { text: '7,5 cm²', correct: true },
           { text: '15 cm²', feedback: 'Das ist das Parallelogramm. Das Dreieck ist die Hälfte.' },
           { text: '8 cm²', feedback: 'Das ist $5 + 3$. Für die Fläche multiplizierst du.' },
         ],
@@ -136,7 +136,7 @@ export const geometrieDreieck: SubtopicContent = {
         kind: 'choice',
         prompt: 'Ein Dreieck hat $geo: g = 7 cm$ und $geo: h = 3 cm$. Wie groß ist A?',
         options: [
-          { text: '$geo: A = 7 · 3 : 2 = 10,5 cm²$', correct: true },
+          { text: '10,5 cm²', correct: true },
           { text: '21 cm²', feedback: 'Du hast nicht durch 2 geteilt.' },
           { text: '10 cm²', feedback: 'Die Hälfte von 21 ist 10,5, nicht 10.' },
         ],
