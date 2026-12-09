@@ -364,7 +364,9 @@ function readAngleSegment(text: string, source: string): GeometrySegment {
       expr = parse(normalizeAngleInput(term))
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
-      throw new Error(`Not an angle term: "${term.trim()}" in "${source}" (${reason})`)
+      throw new Error(`Not an angle term: "${term.trim()}" in "${source}" (${reason})`, {
+        cause: error,
+      })
     }
     if (!ANGLE_LETTER.test(term)) {
       const value = toPolynomial(expr).constantValue()
