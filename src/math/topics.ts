@@ -5,37 +5,42 @@ import { GEOMETRY_SUBTOPIC_IDS } from './geometry'
 import { SUBTOPIC_IDS } from './tasks'
 
 /**
- * All four registers of subtopics: term tasks (`generators`,
+ * All five registers of subtopics: term tasks (`generators`,
  * `SUBTOPIC_IDS`), equation tasks (`equationGenerators`,
  * `EQUATION_SUBTOPIC_IDS`), function tasks (`functionGenerators`,
- * `FUNCTION_SUBTOPIC_IDS`) and geometry tasks (`geometryGenerators`,
- * `GEOMETRY_SUBTOPIC_IDS`). They stay apart because their answers differ: a
- * term, an equation solved line by line, function equations, points and
- * drawn graphs, or calculations with units, substituted formulas and points
- * set in a grid. Everything that covers all subtopics (catalog test, stored
- * progress) uses this list.
+ * `FUNCTION_SUBTOPIC_IDS`), geometry tasks (`geometryGenerators`,
+ * `GEOMETRY_SUBTOPIC_IDS`) and angle and construction tasks
+ * (`constructionGenerators`, `CONSTRUCTION_SUBTOPIC_IDS`). They stay apart
+ * because their answers differ: a term, an equation solved line by line,
+ * function equations, points and drawn graphs, calculations with units,
+ * substituted formulas and points set in a grid, or angle chains, measured
+ * and drawn angles and constructions on a sheet. Everything that covers all
+ * subtopics (catalog test, stored progress) uses this list.
  */
 export const ALL_SUBTOPIC_IDS = [
   ...SUBTOPIC_IDS,
   ...EQUATION_SUBTOPIC_IDS,
   ...FUNCTION_SUBTOPIC_IDS,
   ...GEOMETRY_SUBTOPIC_IDS,
+  ...CONSTRUCTION_SUBTOPIC_IDS,
 ]
 
 export type TermSubtopicId = (typeof SUBTOPIC_IDS)[number]
 export type EquationSubtopicId = (typeof EQUATION_SUBTOPIC_IDS)[number]
 export type FunctionSubtopicId = (typeof FUNCTION_SUBTOPIC_IDS)[number]
 export type GeometrySubtopicId = (typeof GEOMETRY_SUBTOPIC_IDS)[number]
-export type AnySubtopicId = TermSubtopicId | EquationSubtopicId | FunctionSubtopicId | GeometrySubtopicId
-
 /**
  * Fifth register: angles and triangle constructions (`constructionGenerators`,
  * `CONSTRUCTION_SUBTOPIC_IDS`); the answers are angle calculations with α–δ,
- * measured and drawn angles and constructions on the construction board. Its
- * ids join ALL_SUBTOPIC_IDS and AnySubtopicId together with the catalog
- * entries and contents (unit 5, sub-task 6).
+ * measured and drawn angles and constructions on the construction board.
  */
 export type ConstructionSubtopicId = (typeof CONSTRUCTION_SUBTOPIC_IDS)[number]
+export type AnySubtopicId =
+  | TermSubtopicId
+  | EquationSubtopicId
+  | FunctionSubtopicId
+  | GeometrySubtopicId
+  | ConstructionSubtopicId
 
 /** True for a subtopic whose tasks are terms (see `generators`). */
 export function isTermSubtopic(id: string): id is TermSubtopicId {

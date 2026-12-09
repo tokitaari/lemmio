@@ -265,7 +265,16 @@ function secondIntersection(objects: readonly BoardObject[], at: Pt, stepPoints:
 const stateOf = (objects: readonly BoardObject[], sheet: Sheet): BoardState => ({ sheet, objects: [...objects], past: [], drawn: 0 })
 
 export function buildConstructionSteps(widget: ConstructionStepsWidget): ConstructionStepsModel {
-  const task = constructionStepsTask(widget.construction)
+  return buildConstructionStepsOf(constructionStepsTask(widget.construction))
+}
+
+/**
+ * The frames of any task of the construction register: its figure, then one
+ * frame per step of its worked solution (for a measured or drawn angle the
+ * step with the angle mark, for a calculation only the figure). The last
+ * frame is the finished construction, as the worked examples show it.
+ */
+export function buildConstructionStepsOf(task: ConstructionTask): ConstructionStepsModel {
   const sheet = SHEET
   const objects: BoardObject[] = [...createBoard(task.figure, sheet).objects]
   const crosses: StepsCross[] = []

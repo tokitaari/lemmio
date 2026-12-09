@@ -10,7 +10,7 @@ import Practice from '../components/Practice'
 import WorkedExampleCard from '../components/WorkedExampleCard'
 import { findSubtopic } from '../catalog'
 import { findContent, findFormula } from '../content'
-import { isEquationSubtopic, isGeometrySubtopic, isTermSubtopic } from '../math'
+import { isConstructionSubtopic, isEquationSubtopic, isGeometrySubtopic, isTermSubtopic } from '../math'
 import { isIntersectionSubtopic, isTaskPracticeSubtopic } from '../practice/functionSession'
 import NotFound from './NotFound'
 
@@ -19,7 +19,8 @@ import NotFound from './NotFound'
  * examples, formulas and the practice area (terms are answered in one field,
  * equations are solved line by line, functions are read, typed and drawn, the
  * intersection of two lines is read and calculated, areas and perimeters are
- * calculated as a chain with a unit).
+ * calculated as a chain with a unit; the practice of angles and constructions
+ * follows, until then the section only announces it).
  */
 export default function SubtopicPage() {
   const params = useParams()
@@ -71,6 +72,12 @@ export default function SubtopicPage() {
       {isTaskPracticeSubtopic(id) && <FunctionPractice key={id} topic={id} />}
       {isIntersectionSubtopic(id) && <IntersectionPractice key={id} topic={id} />}
       {isGeometrySubtopic(id) && <GeometryPractice key={id} topic={id} />}
+      {isConstructionSubtopic(id) && (
+        <section aria-labelledby="uebung" className="panel">
+          <h2 id="uebung">Übung</h2>
+          <p>Übungsaufgaben zu diesem Teilthema folgen bald.</p>
+        </section>
+      )}
     </>
   )
 }

@@ -13,6 +13,10 @@ import { geometrieDreieck } from './geometrie-dreieck'
 import { geometrieParallelogramm } from './geometrie-parallelogramm'
 import { geometrieRaute } from './geometrie-raute'
 import { geometrieTrapez } from './geometrie-trapez'
+import { besondereKonstruktionen } from './besondere-konstruktionen'
+import { konstruktion } from './konstruktion'
+import { winkelMessen } from './winkel-messen'
+import { winkelsumme } from './winkelsumme'
 import type { SubtopicContent } from './types'
 
 export {
@@ -46,6 +50,7 @@ export {
   type Segment,
 } from './markup'
 export {
+  isConstructionTask,
   isEquationTask,
   isFunctionTask,
   isGeometryTask,
@@ -74,6 +79,10 @@ export const subtopicContent = {
   'funktionen/lineare-funktionen/gleichung-aufstellen': funktionenGleichungAufstellen,
   'funktionen/lineare-funktionen/punktprobe-nullstelle': funktionenPunktprobeNullstelle,
   'funktionen/lineare-funktionen/schnittpunkt': funktionenSchnittpunkt,
+  'geometrie/winkel-und-dreiecke/winkel-messen': winkelMessen,
+  'geometrie/winkel-und-dreiecke/winkelsumme': winkelsumme,
+  'geometrie/winkel-und-dreiecke/konstruktion': konstruktion,
+  'geometrie/winkel-und-dreiecke/besondere-konstruktionen': besondereKonstruktionen,
   'geometrie/vierecke-und-flaechen/parallelogramm': geometrieParallelogramm,
   'geometrie/vierecke-und-flaechen/dreieck': geometrieDreieck,
   'geometrie/vierecke-und-flaechen/raute': geometrieRaute,

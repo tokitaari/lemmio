@@ -1,5 +1,6 @@
 import {
   DECIMAL,
+  normalizeAngleInput,
   operationToLatex,
   parse,
   pointToLatex,
@@ -43,7 +44,9 @@ import {
  * (A, u or a length a–h) and an optional unit at the end, or an equation in
  * a length, e.g. `$geo: 18 = 4,5h | : 4,5$`. Numbers are typeset with a
  * decimal comma. The content tests check that the numbers of a chain agree
- * and that the unit fits the quantity.
+ * and that the unit fits the quantity. With angle names α–δ or a degree sign
+ * the segment is a chain of angles, e.g.
+ * `$geo: γ = 180° − α − β = 180° − 50° − 60° = 70°$` (see `readAngleSegment`).
  */
 export type Segment =
   | { kind: 'text'; text: string }
@@ -244,6 +247,7 @@ function geometryTermToLatex(term: string, source: string): string {
  */
 export function readGeometrySegment(source: string): GeometrySegment {
   const text = source.trim()
+  if (ANGLE_SIGN.test(text)) return readAngleSegment(text, source)
   const parts = text.split('=')
   const quantity = parts.length > 1 && !text.includes('|') ? GEOMETRY_QUANTITY.exec(parts[0]!) : null
   if (!quantity) return readGeometryEquation(text, source)
@@ -290,6 +294,88 @@ function readGeometryEquation(text: string, source: string): GeometrySegment {
     pieces.push(operationToLatex(op.operation, DECIMAL))
   }
   return { kind: 'equation', pieces, values: [] }
+}
+
+/** Angle names or a degree sign make a geometry segment a chain of angles. */
+const ANGLE_SIGN = /[αβγδ°]/
+const ANGLE_LETTER = /[αβγδ]/
+const GREEK_LATEX: Readonly<Record<string, string>> = { α: '\\alpha', β: '\\beta', γ: '\\gamma', δ: '\\delta' }
+const ANGLE_OPERATORS: Readonly<Record<string, string>> = {
+  '+': '+',
+  '-': '-',
+  '−': '-',
+  '·': '\\cdot',
+  '*': '\\cdot',
+  ':': ':',
+  '(': '(',
+  ')': ')',
+}
+
+/**
+ * LaTeX of one term of an angle chain, token by token and as written: a
+ * number with a degree sign becomes `180^\circ`, a number without one stays
+ * a plain number (`180° : 3`), α–δ become Greek letters, `·` a dot and `:`
+ * a colon (no fraction bar, as in the worked solutions).
+ */
+function angleTermToLatex(term: string, source: string): string {
+  const text = term.trim()
+  const out: string[] = []
+  let i = 0
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (/\s/.test(ch)) {
+      i++
+      continue
+    }
+    const number = /^\d+(?:,\d+)?/.exec(text.slice(i))
+    if (number) {
+      i += number[0].length
+      let j = i
+      while (j < text.length && /\s/.test(text.charAt(j))) j++
+      const degrees = text.charAt(j) === '°'
+      if (degrees) i = j + 1
+      out.push(`${number[0].replace(',', '{,}')}${degrees ? '^\\circ' : ''}`)
+      continue
+    }
+    const latex = GREEK_LATEX[ch] ?? ANGLE_OPERATORS[ch]
+    if (latex === undefined) throw new Error(`"${ch}" does not belong in an angle term in "${source}"`)
+    out.push(latex)
+    i++
+  }
+  return out.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')')
+}
+
+/**
+ * Reads a chain of angles (from a `geo:` segment with α–δ or °), e.g.
+ * `γ = 180° − α − β = 180° − 50° − 60° = 70°`, `α + β + γ = 180°` or
+ * `α = 360° − 110° = 250°`. Each term is read with the angle input of the
+ * math core (α–δ, degrees after numbers; other letters are refused); the
+ * terms without angle names give the values that must agree.
+ *
+ * @throws Error for an empty or unreadable term.
+ */
+function readAngleSegment(text: string, source: string): GeometrySegment {
+  const pieces: string[] = []
+  const values: Rational[] = []
+  text.split('=').forEach((term, i) => {
+    if (term.trim() === '') throw new Error(`Empty term in "${source}"`)
+    let expr: Expr
+    try {
+      expr = parse(normalizeAngleInput(term))
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      throw new Error(`Not an angle term: "${term.trim()}" in "${source}" (${reason})`, {
+        cause: error,
+      })
+    }
+    if (!ANGLE_LETTER.test(term)) {
+      const value = toPolynomial(expr).constantValue()
+      if (value !== undefined) values.push(value)
+    }
+    const latex = angleTermToLatex(term, source)
+    pieces.push(i === 0 ? latex : `= ${latex}`)
+  })
+  return { kind: 'calculation', pieces, values }
 }
 
 /**

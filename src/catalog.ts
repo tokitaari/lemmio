@@ -125,6 +125,34 @@ export const catalog: readonly Area[] = [
     title: 'Geometrie',
     topics: [
       {
+        slug: 'winkel-und-dreiecke',
+        title: 'Winkel und Dreiecke',
+        summary: 'Winkel messen und berechnen, Dreiecke konstruieren.',
+        grade: 7,
+        subtopics: [
+          {
+            slug: 'winkel-messen',
+            title: 'Winkel messen und zeichnen',
+            summary: 'Scheitel und Schenkel, Winkelarten, Geodreieck; Neben- und Scheitelwinkel.',
+          },
+          {
+            slug: 'winkelsumme',
+            title: 'Dreiecksarten und Winkelsumme',
+            summary: 'Dreiecke nach Winkeln und Seiten, Winkelsumme 180°, Außenwinkel.',
+          },
+          {
+            slug: 'konstruktion',
+            title: 'Dreiecke konstruieren',
+            summary: 'Dreiecke aus drei Seiten, aus zwei Seiten und dem Winkel dazwischen, aus einer Seite und zwei Winkeln.',
+          },
+          {
+            slug: 'besondere-konstruktionen',
+            title: 'Besondere Konstruktionen',
+            summary: 'Gleichseitige und rechtwinklige Dreiecke, Mittelsenkrechte, Winkelhalbierende.',
+          },
+        ],
+      },
+      {
         slug: 'vierecke-und-flaechen',
         title: 'Vierecke und Flächen',
         summary: 'Flächeninhalt und Umfang von Dreieck, Parallelogramm, Raute und Trapez.',
