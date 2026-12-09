@@ -124,7 +124,7 @@ export const geometrieParallelogramm: SubtopicContent = {
         kind: 'choice',
         prompt: 'Welcher Flächeninhalt gehört zu $geo: g = 6,5 cm$ und $geo: h = 4 cm$?',
         options: [
-          { text: '$geo: A = 6,5 · 4 = 26 cm²$', correct: true },
+          { text: '26 cm²', correct: true },
           { text: '24,5 cm²', feedback: 'Rechne in Teilen: $6 · 4 = 24$ und dazu die Hälfte von 4.' },
           { text: '13 cm²', feedback: 'Durch 2 teilst du beim Dreieck, nicht beim Parallelogramm.' },
         ],
@@ -207,7 +207,7 @@ export const geometrieParallelogramm: SubtopicContent = {
         kind: 'choice',
         prompt: 'Lea rechnet für ein Parallelogramm mit $geo: a = 6 cm$, $geo: b = 5 cm$ und $geo: h = 4 cm$ so: $geo: A = 6 · 5 = 30 cm²$. Was ist falsch?',
         options: [
-          { text: 'Sie hat die Seite $b$ statt der Höhe genommen.', correct: true },
+          { text: 'Sie hat die Seite b statt der Höhe genommen.', correct: true },
           { text: 'Sie hätte durch 2 teilen müssen.', feedback: 'Durch 2 teilt man beim Dreieck.' },
           { text: 'Die Einheit muss cm sein.', feedback: 'Für einen Flächeninhalt ist cm² richtig.' },
         ],

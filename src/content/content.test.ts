@@ -530,6 +530,21 @@ describe('topic content', () => {
       expect(validateDeck({ id: topic, cards: content.cards })).toEqual([])
     })
 
+    it('does not give away the answer of a choice question by its look or by the widget on the card', () => {
+      for (const card of content.cards) {
+        const question = card.question
+        if (question?.kind !== 'choice') continue
+        // Typeset text looks different from plain text: the right option must not be the only one with math.
+        const typeset = question.options.map((option) => option.text.includes('$'))
+        const right = question.options.findIndex((option) => option.correct)
+        if (typeset[right]) expect(typeset.filter(Boolean).length, card.id).toBeGreaterThan(1)
+        // The protractor reads its start value aloud and below the sheet; the answer must not be that value.
+        if (card.widget?.kind === 'protractor') {
+          expect(question.options[right]?.text, card.id).not.toMatch(new RegExp(`(^|\\D)${card.widget.start}°`))
+        }
+      }
+    })
+
     it('uses the card features: both kinds of questions and the interactive elements of its topic', () => {
       const cards = content.cards
       const kinds = new Set(cards.flatMap((c) => (c.widget ? [c.widget.kind] : [])))
