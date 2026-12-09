@@ -20,9 +20,13 @@ describe('Routing and layout', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Willkommen bei Lemmio/ })).toBeInTheDocument()
     expect(subtopics).toHaveLength(18)
     const main = within(screen.getByRole('main'))
-    for (const { subtopic } of subtopics) {
-      // The link name starts with the title and goes on with the summary, which may name another subtopic.
-      expect(main.getByRole('link', { name: new RegExp(`^${subtopic.title}`) })).toBeInTheDocument()
+    const links = main.getAllByRole('link')
+    for (const { id, subtopic } of subtopics) {
+      // Found by its target: one title can start another (Dreieck, Dreiecke konstruieren).
+      // The link name starts with the title and goes on with the summary.
+      const link = links.find((l) => l.getAttribute('href') === subtopicPath(id))
+      expect(link).toBeDefined()
+      expect(link).toHaveAccessibleName(new RegExp(`^${subtopic.title}`))
     }
   })
 
