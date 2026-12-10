@@ -213,6 +213,35 @@ describe('pointer', () => {
     expect(C?.x).toBeCloseTo(5, 9)
     expect(C?.y).toBeCloseTo(8, 9)
   })
+  it('lets the learner choose the name while more than one is free', () => {
+    const seen: { state?: BoardState } = {}
+    const { sheet, live } = setup({
+      initial: createBoard({ points: { S: pt(2, 4) }, segments: [], equal: [], angles: [] }),
+      pointNames: ['B', 'C'],
+      onChange: (s) => {
+        seen.state = s
+      },
+    })
+    mockSize(sheet)
+    // A segment of 4 cm to the right: its end is the only unnamed snap point.
+    press(sheet, 2, 4, 'down')
+    press(sheet, 6, 4, 'move')
+    press(sheet, 6, 4, 'up')
+    expect(screen.queryByRole('group', { name: 'Name' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Punkt benennen' }))
+    const group = screen.getByRole('group', { name: 'Name' })
+    expect(within(group).getByRole('radio', { name: 'B' })).toBeChecked()
+    fireEvent.click(within(group).getByRole('radio', { name: 'C' }))
+    expect(screen.getByText('Punkt benennen: Tippe auf einen Schnittpunkt; er heißt dann C.')).toBeInTheDocument()
+    press(sheet, 6, 4, 'down')
+    press(sheet, 6, 4, 'up')
+    expect(live()).toBe('Punkt C benannt.')
+    expect(seen.state && pointNamed(seen.state, 'C')?.x).toBeCloseTo(6, 9)
+    // Only B is left: no choice any more.
+    expect(screen.queryByRole('group', { name: 'Name' })).toBeNull()
+    expect(screen.getByText('Punkt benennen: Tippe auf einen Schnittpunkt; er heißt dann B.')).toBeInTheDocument()
+  })
 })
 
 describe('set square', () => {

@@ -1,17 +1,28 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
-import { createBoard, type BoardState } from '../construction'
-import { legAngle, type ConstructionFigure, type ConstructionTask, type Rng } from '../math'
+import { createBoard, lengthText, type BoardState, type BoardTool } from '../construction'
 import {
+  legAngle,
+  type ConstructionFigure,
+  type ConstructionSubtopicId,
+  type ConstructionTask,
+  type ElementCheck,
+  type Rng,
+} from '../math'
+import {
+  attemptOf,
   createConstructionSession,
   currentConstructionTask,
   drawnLeg,
   generatePracticeSeries,
+  isBuildTask,
+  namesToGive,
   nextConstructionTask,
   revealConstructionSolution,
   submitAngleCalculation,
+  submitConstruction,
   submitDrawnAngle,
   submitMeasuredAngle,
-  type AnglePracticeSubtopicId,
+  type BuildTask,
   type ConstructionFeedback,
   type ConstructionSession,
 } from '../practice/constructionSession'
@@ -31,26 +42,55 @@ import SkillPath from './SkillPath'
 import Unreadable from './Unreadable'
 
 interface ConstructionPracticeProps {
-  topic: AnglePracticeSubtopicId
+  topic: ConstructionSubtopicId
   /** Source of randomness for the series; tests pass a seeded one. */
   rng?: Rng
 }
 
 type TextTask = Extract<ConstructionTask, { kind: 'angle-calculation' | 'measure-angle' }>
 type DrawTask = Extract<ConstructionTask, { kind: 'draw-angle' }>
-type BoardTask = Extract<ConstructionTask, { kind: 'measure-angle' | 'draw-angle' }>
+type BoardTask = Extract<ConstructionTask, { kind: 'measure-angle' | 'draw-angle' }> | BuildTask
 
 /** Degrees as text with a decimal comma, e.g. 127,5°. */
 function degrees(value: number): string {
   return `${String(value).replace('.', ',')}°`
 }
 
+/** Tools for a bisector: only compass and line, so that it is constructed and not measured. */
+const BISECTOR_TOOLS: readonly BoardTool[] = ['compass', 'line']
+const SET_SQUARE_ONLY: readonly BoardTool[] = ['set-square']
+
+/** How the board is set up for a task: tools, names to give, set square mode and accessible name. */
+function boardSetup(task: BoardTask): {
+  tools?: readonly BoardTool[]
+  pointNames?: readonly string[]
+  setSquare: 'read' | 'full'
+  label: string
+} {
+  switch (task.kind) {
+    case 'measure-angle':
+      return { tools: SET_SQUARE_ONLY, setSquare: 'read', label: `Blatt: Winkel ${task.name} messen` }
+    case 'draw-angle':
+      return { tools: SET_SQUARE_ONLY, setSquare: 'full', label: `Blatt: Winkel ${task.name} antragen` }
+    case 'construct-triangle':
+      return { pointNames: namesToGive(task), setSquare: 'full', label: 'Blatt: Dreieck ABC konstruieren' }
+    case 'perpendicular-bisector':
+      return { tools: BISECTOR_TOOLS, setSquare: 'full', label: 'Blatt: Mittelsenkrechte von AB konstruieren' }
+    case 'angle-bisector':
+      return { tools: BISECTOR_TOOLS, setSquare: 'full', label: 'Blatt: Winkelhalbierende von α konstruieren' }
+  }
+}
+
 /**
- * Practice area about angles. A calculation is written as one chain
- * (`γ = 180° − α − β = 180° − 50° − 60° = 70°`) below the figure. An angle
- * is measured with the set square on the construction board (read only) and
- * its degrees are typed. An angle is drawn with the set square on the board;
- * "Prüfen" takes the last ray from the vertex as the second leg.
+ * Practice area about angles and constructions. A calculation is written as
+ * one chain (`γ = 180° − α − β = 180° − 50° − 60° = 70°`) below the figure.
+ * An angle is measured with the set square on the construction board (read
+ * only) and its degrees are typed. An angle is drawn with the set square on
+ * the board; "Prüfen" takes the last ray from the vertex as the second leg.
+ * A triangle is constructed with all tools and its vertices are named;
+ * "Prüfen" checks the given sides and angles at the named vertices. A
+ * perpendicular or angle bisector is constructed with compass and line;
+ * "Prüfen" takes the last line drawn.
  */
 export default function ConstructionPractice({ topic, rng = Math.random }: ConstructionPracticeProps) {
   const [session, setSession] = useState(() => createConstructionSession(generatePracticeSeries(topic, rng)))
@@ -72,7 +112,9 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
   const over = isSeriesOver(session)
   // Narrowed once here: JSX conditions do not narrow `task` for later expressions.
   const textTask: TextTask | null = task?.kind === 'angle-calculation' || task?.kind === 'measure-angle' ? task : null
-  const boardTask: BoardTask | null = task?.kind === 'measure-angle' || task?.kind === 'draw-angle' ? task : null
+  const buildTask: BuildTask | null = task && isBuildTask(task) ? task : null
+  const boardTask: BoardTask | null = task?.kind === 'measure-angle' || task?.kind === 'draw-angle' ? task : buildTask
+  const sheetTask: DrawTask | BuildTask | null = task?.kind === 'draw-angle' ? task : buildTask
   const startBoard = useMemo(() => (boardTask ? createBoard(boardTask.figure) : null), [boardTask])
   const boardState = board && board.index === session.index ? board.state : startBoard
 
@@ -80,7 +122,8 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
     const start = focusStart.current
     focusStart.current = false
     if (isTaskFinished(session) || (!start && session.feedback === null)) return
-    if (currentConstructionTask(session)?.kind === 'draw-angle') {
+    const current = currentConstructionTask(session)
+    if (current && (current.kind === 'draw-angle' || isBuildTask(current))) {
       boardRef.current?.querySelector<SVGSVGElement>('[role="application"]')?.focus()
     } else inputRef.current?.focus()
   }, [session])
@@ -112,6 +155,12 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
     e.preventDefault()
     if (task?.kind !== 'draw-angle' || !boardState) return
     apply(submitDrawnAngle(session, drawnLeg(boardState, task.vertex)))
+  }
+
+  const onSubmitConstruction = (e: FormEvent) => {
+    e.preventDefault()
+    if (!boardState) return
+    apply(submitConstruction(session, boardState))
   }
 
   const onReveal = () => apply(revealConstructionSolution(session))
@@ -172,9 +221,7 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
                 key={`${session.index}-${boardTask.key}`}
                 state={boardState}
                 onChange={onBoard}
-                tools={['set-square']}
-                setSquare={boardTask.kind === 'measure-angle' ? 'read' : 'full'}
-                label={`Blatt: Winkel ${boardTask.name} ${boardTask.kind === 'measure-angle' ? 'messen' : 'antragen'}`}
+                {...boardSetup(boardTask)}
               />
             </div>
           )}
@@ -209,13 +256,27 @@ export default function ConstructionPractice({ topic, rng = Math.random }: Const
             </form>
           )}
 
+          {!finished && buildTask && (
+            <form onSubmit={onSubmitConstruction} noValidate className="construction-entry">
+              <p className="practice-hint">{buildHint(buildTask)}</p>
+              <div className="practice-actions">
+                <button type="submit" className="btn btn-primary">
+                  Prüfen
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={onReveal}>
+                  Lösung anzeigen
+                </button>
+              </div>
+            </form>
+          )}
+
           {finished && (
             <section aria-labelledby={`${ids}-musterloesung`} className="practice-solution">
               <h3 id={`${ids}-musterloesung`} ref={solutionRef} tabIndex={-1}>
                 Musterlösung
               </h3>
-              {task.kind === 'draw-angle' ? (
-                <SolutionSheet task={task} feedback={session.feedback} />
+              {sheetTask ? (
+                <SolutionSheet task={sheetTask} feedback={session.feedback} />
               ) : (
                 <SolutionFigure figure={task.figure} />
               )}
@@ -245,23 +306,58 @@ function SolutionFigure({ figure }: { figure: ConstructionFigure }) {
   )
 }
 
-/** The drawn angle of the model solution, and the learner's own wrong leg dashed in red. */
-function SolutionSheet({ task, feedback }: { task: DrawTask; feedback: ConstructionFeedback | null }) {
-  const attempt = feedback?.kind === 'draw-wrong' ? [feedback.leg] : []
+/** What the learner's own figure is called in the model solution. */
+const ATTEMPT_NAMES: Readonly<Record<DrawTask['kind'] | BuildTask['kind'], string>> = {
+  'draw-angle': 'Dein Schenkel',
+  'construct-triangle': 'Dein Dreieck',
+  'perpendicular-bisector': 'Deine Linie',
+  'angle-bisector': 'Deine Linie',
+}
+
+const SOLUTION_NOTES: Readonly<Record<DrawTask['kind'] | BuildTask['kind'], string>> = {
+  'draw-angle': 'Der Schenkel auf der anderen Seite von SP ist ebenso richtig.',
+  'construct-triangle': 'Am anderen Schnittpunkt (gespiegelt) ist das Dreieck ebenso richtig.',
+  'perpendicular-bisector': 'Die Mittelsenkrechte geht durch die Mitte von AB und steht senkrecht auf AB.',
+  'angle-bisector': 'Die Winkelhalbierende geht durch S und teilt α in zwei gleiche Winkel.',
+}
+
+/** The construction of the model solution, and the learner's own wrong figure dashed in red. */
+function SolutionSheet({ task, feedback }: { task: DrawTask | BuildTask; feedback: ConstructionFeedback | null }) {
+  const attempt = useMemo(() => attemptOf(feedback), [feedback])
+  const own = ATTEMPT_NAMES[task.kind]
   return (
     <figure className="example-figure">
       <ConstructionSheet
         task={task}
         label="Blatt zur Musterlösung"
         attempt={attempt}
-        attemptLabel="Dein Schenkel gestrichelt in Rot"
+        attemptLabel={`${own} gestrichelt in Rot`}
       />
       <figcaption className="area-caption">
-        {attempt.length > 0 ? 'Lösung durchgezogen, dein Schenkel gestrichelt in Rot. ' : ''}
-        Der Schenkel auf der anderen Seite von SP ist ebenso richtig.
+        {attempt.length > 0 ? `Lösung durchgezogen, ${own.charAt(0).toLowerCase()}${own.slice(1)} gestrichelt in Rot. ` : ''}
+        {SOLUTION_NOTES[task.kind]}
       </figcaption>
     </figure>
   )
+}
+
+function buildHint(task: BuildTask): string {
+  switch (task.kind) {
+    case 'construct-triangle': {
+      const [first, second] = namesToGive(task)
+      return `Konstruiere mit Lineal, Zirkel und Geodreieck. Benenne dann die Ecken ${first} und ${second} mit „Punkt benennen“. Geprüft werden die gegebenen Seiten und Winkel an den Ecken; welchen der beiden Schnittpunkte du nimmst, ist egal.`
+    }
+    case 'perpendicular-bisector':
+      return 'Konstruiere mit Zirkel und Gerade: zwei Kreise mit demselben Radius um A und um B, dann die Gerade durch ihre Schnittpunkte. Geprüft wird die zuletzt gezeichnete Gerade.'
+    case 'angle-bisector':
+      return 'Konstruiere mit Zirkel und Gerade: ein Kreis um S schneidet die Schenkel, um diese Schnittpunkte zwei Kreise mit demselben Radius, dann die Gerade durch S und ihren Schnittpunkt. Geprüft wird die zuletzt gezeichnete Gerade.'
+  }
+}
+
+/** Value of a side or angle as text, rounded to 0,1 (e.g. „5,5 cm“, „48,2°“). */
+function elementValue(check: ElementCheck, value: number): string {
+  const side = check.element === 'a' || check.element === 'b' || check.element === 'c'
+  return side ? lengthText(value) : degrees(Math.round(value * 10) / 10)
 }
 
 function drawHint(task: DrawTask): string {
@@ -319,7 +415,7 @@ const CORRECT_CHIP: Readonly<Record<ConstructionTask['kind'], string>> = {
   'angle-calculation': 'Rechnung ok',
   'measure-angle': 'Messung ok',
   'draw-angle': 'Winkel ok',
-  'construct-triangle': 'Konstruktion ok',
+  'construct-triangle': 'Dreieck ok',
   'perpendicular-bisector': 'Konstruktion ok',
   'angle-bisector': 'Konstruktion ok',
 }
@@ -412,6 +508,64 @@ function FeedbackMessage({ feedback, task }: { feedback: ConstructionFeedback; t
           {feedback.mistake === 'other-scale' && (
             <p>Du hast wohl auf der anderen Skala angetragen. Nimm die Skala, die auf SP mit 0° beginnt.</p>
           )}
+        </div>
+      )
+    }
+    case 'missing-vertices':
+      return (
+        <p className="feedback feedback-form">
+          {feedback.vertices.length > 0
+            ? `Benenne noch ${feedback.vertices.join(' und ')} mit dem Werkzeug „Punkt benennen“.`
+            : 'Benenne zuerst alle Ecken.'}
+        </p>
+      )
+    case 'degenerate':
+      return (
+        <p className="feedback feedback-form">
+          A, B und C liegen auf einer Geraden. Prüfe die Namen: Die Ecken müssen ein Dreieck bilden.
+        </p>
+      )
+    case 'triangle-wrong':
+      return (
+        <div className="feedback feedback-wrong">
+          <p>✗ Leider falsch: Nicht alle gegebenen Stücke stimmen.</p>
+          <div className="chips">
+            {feedback.elements.map((check) => (
+              <Chip key={check.element} ok={check.ok}>
+                {check.ok ? `${check.element} ok` : `${check.element} nicht ok`}
+              </Chip>
+            ))}
+          </div>
+          <ul className="construction-elements">
+            {feedback.elements
+              .filter((check) => !check.ok)
+              .map((check) => (
+                <li key={check.element}>
+                  {check.element} ist in deinem Dreieck {elementValue(check, check.actual)} statt{' '}
+                  {elementValue(check, check.expected)}.
+                </li>
+              ))}
+          </ul>
+        </div>
+      )
+    case 'missing-line':
+      return (
+        <p className="feedback feedback-form">
+          Zeichne zuerst die Linie: mit dem Werkzeug „Gerade“ durch zwei Punkte.
+        </p>
+      )
+    case 'line-wrong': {
+      const angle = task.kind === 'angle-bisector'
+      const what = angle ? 'Winkelhalbierende' : 'Mittelsenkrechte'
+      const through = angle ? 'Durch S' : 'Durch die Mitte von AB'
+      const direction = angle ? 'Halbiert α' : 'Senkrecht zu AB'
+      return (
+        <div className="feedback feedback-wrong">
+          <p>✗ Leider falsch: Die zuletzt gezeichnete Linie ist nicht die {what}.</p>
+          <div className="chips">
+            {okChip(feedback.through, through)}
+            {okChip(feedback.direction, direction)}
+          </div>
         </div>
       )
     }

@@ -12,7 +12,6 @@ import WorkedExampleCard from '../components/WorkedExampleCard'
 import { findSubtopic } from '../catalog'
 import { findContent, findFormula } from '../content'
 import { isConstructionSubtopic, isEquationSubtopic, isGeometrySubtopic, isTermSubtopic } from '../math'
-import { isAnglePracticeSubtopic } from '../practice/constructionSession'
 import { isIntersectionSubtopic, isTaskPracticeSubtopic } from '../practice/functionSession'
 import NotFound from './NotFound'
 
@@ -22,8 +21,8 @@ import NotFound from './NotFound'
  * equations are solved line by line, functions are read, typed and drawn, the
  * intersection of two lines is read and calculated, areas and perimeters are
  * calculated as a chain with a unit, angles are calculated as a chain,
- * measured and drawn with the set square; the practice of constructions
- * follows, until then the section only announces it).
+ * measured and drawn with the set square, triangles, perpendicular and angle
+ * bisectors are constructed on the construction board).
  */
 export default function SubtopicPage() {
   const params = useParams()
@@ -75,13 +74,7 @@ export default function SubtopicPage() {
       {isTaskPracticeSubtopic(id) && <FunctionPractice key={id} topic={id} />}
       {isIntersectionSubtopic(id) && <IntersectionPractice key={id} topic={id} />}
       {isGeometrySubtopic(id) && <GeometryPractice key={id} topic={id} />}
-      {isAnglePracticeSubtopic(id) && <ConstructionPractice key={id} topic={id} />}
-      {isConstructionSubtopic(id) && !isAnglePracticeSubtopic(id) && (
-        <section aria-labelledby="uebung" className="panel">
-          <h2 id="uebung">Übung</h2>
-          <p>Übungsaufgaben zu diesem Teilthema folgen bald.</p>
-        </section>
-      )}
+      {isConstructionSubtopic(id) && <ConstructionPractice key={id} topic={id} />}
     </>
   )
 }

@@ -1,13 +1,15 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createRng, type ConstructionTask } from '../math'
-import { generatePracticeSeries, type AnglePracticeSubtopicId } from '../practice/constructionSession'
+import { createRng, type ConstructionSubtopicId, type ConstructionTask } from '../math'
+import { generatePracticeSeries } from '../practice/constructionSession'
 import { STORAGE_KEY } from '../practice/progress'
 import ConstructionPractice from './ConstructionPractice'
 
 const MEASURE = 'geometrie/winkel-und-dreiecke/winkel-messen'
 const ANGLE_SUM = 'geometrie/winkel-und-dreiecke/winkelsumme'
+const CONSTRUCTION = 'geometrie/winkel-und-dreiecke/konstruktion'
+const SPECIAL = 'geometrie/winkel-und-dreiecke/besondere-konstruktionen'
 const SEED = 7
 /** Series tests click through ten tasks, some of them on the board; the full parallel run needs more than 5 s. */
 const SERIES_TIMEOUT = 30_000
@@ -26,7 +28,7 @@ function markKeys(target: number): string {
   return page.repeat(tens) + arrow.repeat(ones)
 }
 
-function setup(topic: AnglePracticeSubtopicId, seed = SEED) {
+function setup(topic: ConstructionSubtopicId, seed = SEED) {
   const tasks = generatePracticeSeries(topic, createRng(seed))
   const user = userEvent.setup()
   const view = render(<ConstructionPractice topic={topic} rng={createRng(seed)} />)
@@ -197,4 +199,99 @@ describe('ConstructionPractice: measuring and drawing', () => {
     },
     SERIES_TIMEOUT,
   )
+})
+
+describe('ConstructionPractice: constructions', () => {
+  it('offers all tools and the names of the missing vertices; without names only a hint', async () => {
+    const s = setup(CONSTRUCTION)
+    const task = s.tasks[0]!
+    if (task.kind !== 'construct-triangle') throw new Error('unexpected')
+    expect(task.start.vertex).toBe('A')
+    expect(screen.getByRole('application', { name: /^Blatt: Dreieck ABC konstruieren\./ })).toBeInTheDocument()
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual([
+      'ruler',
+      'line',
+      'compass',
+      'set-square',
+      'name',
+    ])
+    expect(screen.getByText(/Benenne dann die Ecken B und C mit „Punkt benennen“/)).toBeInTheDocument()
+    await s.user.click(screen.getByRole('radio', { name: 'Punkt benennen' }))
+    const names = screen.getByRole('group', { name: 'Name' })
+    expect(within(names).getByRole('radio', { name: 'B' })).toBeChecked()
+    expect(within(names).getByRole('radio', { name: 'C' })).not.toBeChecked()
+
+    await s.check()
+    expect(s.status().getByText('Benenne noch B und C mit dem Werkzeug „Punkt benennen“.')).toBeInTheDocument()
+    expect(screen.getByRole('application')).toHaveFocus()
+    expect(screen.queryByRole('heading', { name: 'Musterlösung' })).toBeNull()
+  })
+
+  it('finishes a wrong triangle and shows it dashed next to the solution', async () => {
+    const s = setup(CONSTRUCTION)
+    const task = s.tasks[0]!
+    if (task.kind !== 'construct-triangle') throw new Error('unexpected')
+    const c = task.given.c
+    if (c === undefined) throw new Error('expected the side c')
+    const sheet = () => screen.getByRole('application')
+    const nameNext = async () => {
+      await s.user.click(screen.getByRole('radio', { name: 'Punkt benennen' }))
+      act(() => sheet().focus())
+      await s.user.keyboard('{End}{Enter}')
+    }
+
+    // AB with the ruler: from A 1 cm to the right, then up to c in steps of 0,5 cm.
+    act(() => sheet().focus())
+    await s.user.keyboard(`{Home}{Enter}${'{ArrowUp}'.repeat((c - 1) * 2)}{Enter}`)
+    await nameNext()
+    // From B 1 cm straight up, and name its end C: c is right, a is not.
+    await s.user.click(screen.getByRole('radio', { name: 'Lineal' }))
+    act(() => sheet().focus())
+    await s.user.keyboard(`{End}{Enter}${'{PageUp}'.repeat(9)}{Enter}`)
+    await nameNext()
+
+    await s.check()
+    expect(s.status().getByText('✗ Leider falsch: Nicht alle gegebenen Stücke stimmen.')).toBeInTheDocument()
+    expect(s.status().getByText('c ok')).toBeInTheDocument()
+    expect(s.status().getByText('a nicht ok')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Musterlösung' })).toHaveFocus()
+    expect(screen.getByRole('img', { name: /Dein Dreieck gestrichelt in Rot\.$/ })).toBeInTheDocument()
+    expect(s.view.container.querySelectorAll('.board-attempt')).toHaveLength(3)
+    expect(screen.getByRole('list', { name: 'Lösungsweg' })).toBeInTheDocument()
+  })
+
+  it('constructs a perpendicular bisector with compass and line only and checks the last line', async () => {
+    const s = setup(SPECIAL)
+    for (const i of [0, 1]) {
+      await s.user.click(screen.getByRole('button', { name: 'Lösung anzeigen' }))
+      await s.next(i)
+    }
+    expect(s.tasks[2]!.kind).toBe('perpendicular-bisector')
+    const sheet = screen.getByRole('application', { name: /^Blatt: Mittelsenkrechte von AB konstruieren\./ })
+    expect(sheet).toHaveFocus()
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['compass', 'line'])
+
+    await s.check()
+    expect(s.status().getByText(/Zeichne zuerst die Linie/)).toBeInTheDocument()
+
+    // The line through A and B: through the midpoint, but not perpendicular.
+    await s.user.click(screen.getByRole('radio', { name: 'Gerade' }))
+    act(() => sheet.focus())
+    await s.user.keyboard('{Home}{Enter}{Enter}')
+    await s.check()
+    expect(s.status().getByText(/ist nicht die Mittelsenkrechte/)).toBeInTheDocument()
+    expect(s.status().getByText('Durch die Mitte von AB ok')).toBeInTheDocument()
+    expect(s.status().getByText('Senkrecht zu AB nicht ok')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Deine Linie gestrichelt in Rot\.$/ })).toBeInTheDocument()
+    expect(s.view.container.querySelectorAll('.board-attempt')).toHaveLength(1)
+  })
+
+  it('reveals the construction of a triangle on the sheet with its steps', async () => {
+    const s = setup(CONSTRUCTION)
+    await s.user.click(screen.getByRole('button', { name: 'Lösung anzeigen' }))
+    expect(screen.getByRole('img', { name: /^Blatt zur Musterlösung\./ })).toBeInTheDocument()
+    expect(screen.getByText(/Am anderen Schnittpunkt \(gespiegelt\) ist das Dreieck ebenso richtig/)).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Lösungsweg' })).getAllByRole('listitem').length).toBeGreaterThan(2)
+    expect(s.view.container.querySelector('.board-attempt')).toBeNull()
+  })
 })
