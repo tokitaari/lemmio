@@ -2,7 +2,7 @@
 
 Lemmio ist eine reine Frontend-SPA: React, TypeScript und Vite, statisch auf GitHub Pages gehostet. Es gibt kein Backend und keine Konten. Zustand, der über einen Besuch hinausgeht, liegt in `localStorage`.
 
-Stand: Einheit 5 (Dreieckskonstruktionen und Winkel), Release `release-v0.0.5` folgt.
+Stand: Einheit 5 (Dreieckskonstruktionen und Winkel), Release `release-v0.0.5`.
 
 ## Schichten
 
