@@ -2,7 +2,7 @@
 
 Lemmio ist eine reine Frontend-SPA: React, TypeScript und Vite, statisch auf GitHub Pages gehostet. Es gibt kein Backend und keine Konten. Zustand, der über einen Besuch hinausgeht, liegt in `localStorage`.
 
-Stand: Einheit 4 (Geometrie: Vierecke und Flächen), Release `release-v0.0.4` folgt.
+Stand: Einheit 5 (Dreieckskonstruktionen und Winkel), Release `release-v0.0.5` folgt.
 
 ## Schichten
 
@@ -13,15 +13,16 @@ pages/ + components/        Darstellung (React)
         ├── content/        Karten, Beispiele, Formelsatz (Daten + KaTeX-Satz)
         ├── cards/          Kartenfolgen: Datenmodell, Zustand, Speicher, Logik der Widgets
         ├── plane/          Koordinatensystem: reine Logik
-        ├── shapes/         Figuren (Flächen, Umfang): reine Logik für Layout und Beschriftung
+        ├── shapes/         Figuren (Flächen, Winkel): reine Logik für Layout und Beschriftung
+        ├── construction/   Konstruktionsbrett: reine Logik (Zustand, Fangpunkte, Werkzeuge)
         ├── practice/       Übungsserien (reiner Zustand) und Fortschritt
         ├── motion/         Animationshilfen
         ├── theme/          Theme-Wahl
         │
-        └── math/           Mathe-Kern (Terme, Gleichungen, Funktionen, Geometrie), ohne React
+        └── math/           Mathe-Kern (Terme, Gleichungen, Funktionen, Geometrie, Konstruktion), ohne React
 ```
 
-Abhängigkeiten zeigen nur nach unten. `src/math` kennt weder React noch den Browser. `src/practice/session.ts`, `equationSession.ts`, `functionSession.ts`, `functionDrawing.ts`, `intersectionSession.ts`, `geometrySession.ts`, `geometryDrawing.ts`, `src/plane`, `src/shapes` und fast alles in `src/cards` (alles außer dem Hook `useDeck`) sind reiner Zustand bzw. reine Logik ohne React und deshalb ohne DOM testbar. `src/content/types.ts` und `src/cards/types.ts` verweisen nur über Typen aufeinander.
+Abhängigkeiten zeigen nur nach unten. `src/math` kennt weder React noch den Browser. `src/practice/session.ts`, `equationSession.ts`, `functionSession.ts`, `functionDrawing.ts`, `intersectionSession.ts`, `geometrySession.ts`, `geometryDrawing.ts`, `constructionSession.ts`, `src/plane`, `src/shapes`, `src/construction` und fast alles in `src/cards` (alles außer dem Hook `useDeck`) sind reiner Zustand bzw. reine Logik ohne React und deshalb ohne DOM testbar. `src/content/types.ts` und `src/cards/types.ts` verweisen nur über Typen aufeinander.
 
 ## Verzeichnisse
 
@@ -31,22 +32,25 @@ Abhängigkeiten zeigen nur nach unten. `src/math` kennt weder React noch den Bro
 | `src/main.tsx` | Start: `initTheme()`, Router (`basename` aus `import.meta.env.BASE_URL`), KaTeX-CSS, `index.css` |
 | `src/routes.tsx` | Routen (siehe [Katalog und Routing](#katalog-und-routing)) |
 | `src/catalog.ts` | Katalog: Bereiche, Themen, Teilthemen, Klasse; Hilfsfunktionen |
-| `src/math/` | Mathe-Kern für Terme: Parser, Polynome, Prüfung, Generatoren (`tasks/`); `topics.ts` fasst die vier Register zusammen |
+| `src/math/` | Mathe-Kern für Terme: Parser, Polynome, Prüfung, Generatoren (`tasks/`); `topics.ts` fasst die fünf Register zusammen |
 | `src/math/equations/` | Mathe-Kern für Gleichungen: Lesen, Prüfen, Lösen, Generatoren |
 | `src/math/functions/` | Mathe-Kern für lineare Funktionen: Lesen, Prüfen, Analyse, Ausgabe, Aufgaben und Generatoren |
 | `src/math/geometry/` | Mathe-Kern für Flächeninhalt und Umfang: Formeln, Rechenketten, Einsetzen, Polygon-Analyse, Zeichenprüfung, Aufgaben und Generatoren |
+| `src/math/construction/` | Mathe-Kern für Winkel und Konstruktionen: Gleitkomma-Geometrie, Dreiecke, Winkelketten, Prüfungen, Aufgaben und Generatoren |
+| `src/construction/` | Konstruktionsbrett, reine Logik: `board.ts`, `snap.ts`, `cursor.ts`, `actions.ts`, `texts.ts`, `setSquare.ts`, `marks.ts` |
 | `src/plane/` | Koordinatensystem, reine Logik: `plane.ts`, `index.ts` |
-| `src/shapes/` | Figuren, reine Logik: `shapes.ts` (Layout und Beschriftung), `index.ts` |
-| `src/cards/` | `types.ts`, `deck.ts`, `storage.ts`, `useDeck.ts`, `validate.ts`; Logik der Widgets: `areaModel.ts`, `balance.ts`, `equationSteps.ts`, `lineCommon.ts`, `lineSliders.ts`, `slopeTriangle.ts`, `linePoints.ts`, `valueTable.ts`, `twoLines.ts`, `shapeSliders.ts`, `shapePoints.ts`, `shear.ts`, `decompose.ts` |
+| `src/shapes/` | Figuren, reine Logik: `shapes.ts` (Layout und Beschriftung), `angleMarks.ts` (Winkelbögen und Winkelfiguren), `index.ts` |
+| `src/cards/` | `types.ts`, `deck.ts`, `storage.ts`, `useDeck.ts`, `validate.ts`; Logik der Widgets: `areaModel.ts`, `balance.ts`, `equationSteps.ts`, `lineCommon.ts`, `lineSliders.ts`, `slopeTriangle.ts`, `linePoints.ts`, `valueTable.ts`, `twoLines.ts`, `shapeSliders.ts`, `shapePoints.ts`, `shear.ts`, `decompose.ts`, `angleSum.ts`, `protractor.ts`, `tearCorners.ts`, `constructionSteps.ts` |
 | `src/motion/` | `motion.ts` (`animate`, `runSequence`, Presets), `hooks.ts` |
 | `src/content/` | Inhalte je Teilthema (`ausmultiplizieren.ts`, …, `gleichungen-umformen.ts`, …, `funktionen-steigung-und-graph.ts`, …, `geometrie-parallelogramm.ts`, …), `index.ts`, `formulas.ts`, `markup.ts`, `functionFigure.ts`, `geometryExample.ts`, `types.ts`, `poly.ts` |
-| `src/practice/` | `session.ts`, `equationSession.ts`, `functionSession.ts`, `functionDrawing.ts`, `intersectionSession.ts`, `geometrySession.ts`, `geometryDrawing.ts`, `progress.ts`, `useSubtopicProgress.ts` |
+| `src/practice/` | `session.ts`, `equationSession.ts`, `functionSession.ts`, `functionDrawing.ts`, `intersectionSession.ts`, `geometrySession.ts`, `geometryDrawing.ts`, `constructionSession.ts`, `progress.ts`, `useSubtopicProgress.ts` |
 | `src/theme/` | `theme.ts`, `useTheme.ts` |
-| `src/components/` | `Layout`, `Breadcrumb`, `ThemeToggle`, `Practice`, `EquationPractice`, `EquationEntry`, `EquationWork`, `EquationFeedbackMessage`, `FunctionPractice`, `IntersectionPractice`, `GeometryPractice`, `GeometryGrid`, `GeometrySolutionSteps`, `FunctionExamplePlane`, `FunctionSolutionSteps`, `functionKeys.ts`, `geometryKeys.ts`, `MathInput`, `PracticeProgress`, `SeriesSummary`, `SkillPath`, `Chip`, `InputEcho`, `SolutionSteps`, `EquationSolutionSteps`, `Tex`, `RichText`, `FormulaList`, `WorkedExampleCard` |
-| `src/components/cards/` | `CardDeck`, `CardPath`, `CardWidgetView`, `ChoiceQuestionView`, `TermQuestionView`, `QuestionStatus`, `TermStepsView`, `AreaModelView`, `BalanceView`, `EquationStepsView`, `LineSlidersView`, `SlopeTriangleView`, `LinePointsView`, `ValueTableView`, `TwoLinesView`, `ShapeSlidersView`, `ShapePointsView`, `ShearView`, `DecomposeView` |
+| `src/components/` | `Layout`, `Breadcrumb`, `ThemeToggle`, `Practice`, `EquationPractice`, `EquationEntry`, `EquationWork`, `EquationFeedbackMessage`, `FunctionPractice`, `IntersectionPractice`, `GeometryPractice`, `GeometryGrid`, `GeometrySolutionSteps`, `ConstructionPractice`, `ConstructionSolutionSteps`, `angleKeys.ts`, `FunctionExamplePlane`, `FunctionSolutionSteps`, `functionKeys.ts`, `geometryKeys.ts`, `MathInput`, `PracticeProgress`, `SeriesSummary`, `SkillPath`, `Chip`, `InputEcho`, `SolutionSteps`, `EquationSolutionSteps`, `Tex`, `RichText`, `FormulaList`, `WorkedExampleCard` |
+| `src/components/cards/` | `CardDeck`, `CardPath`, `CardWidgetView`, `ChoiceQuestionView`, `TermQuestionView`, `QuestionStatus`, `TermStepsView`, `AreaModelView`, `BalanceView`, `EquationStepsView`, `LineSlidersView`, `SlopeTriangleView`, `LinePointsView`, `ValueTableView`, `TwoLinesView`, `ShapeSlidersView`, `ShapePointsView`, `ShearView`, `DecomposeView`, `AngleSumView`, `ProtractorView`, `TearCornersView`, `ConstructionStepsView`, `pieceMotion.ts` |
 | `src/components/plane/` | `CoordinatePlane` |
-| `src/components/shapes/` | `ShapeFigure`, `ShapeDrawing` |
-| `src/pages/` | `Home`, `SubtopicPage`, `FormulaSheet`, `NotFound`; `dev/` mit der Kartendemo, der Koordinatensystem-Demo und der Figuren-Demo |
+| `src/components/shapes/` | `ShapeFigure`, `ShapeDrawing`, `AngleFigure`, `AngleMarkDrawing` |
+| `src/components/construction/` | `ConstructionBoard`, `ConstructionSheet`, `SetSquareShape`, `SetSquareLens` |
+| `src/pages/` | `Home`, `SubtopicPage`, `FormulaSheet`, `NotFound`; `dev/` mit der Kartendemo, der Koordinatensystem-Demo, der Figuren-Demo und der Konstruktions-Demo |
 | `src/index.css` | Design-Tokens beider Themes und alle Styles (eine Datei) |
 | `src/test/` | Testumgebung (`setup.ts`, jest-dom) und Testhilfe `matchMedia.ts` (`mockReducedMotion`) |
 
@@ -65,7 +69,7 @@ Routen (`routes.tsx`, alle unter `Layout`):
 | `/` | `Home`: Teilthemen nach Bereich und Thema, Klassen-Badge, Filter (`?klasse=8`) |
 | `/formelsatz` | `FormulaSheet` |
 | `/:area/:topic/:subtopic` | `SubtopicPage`; ein Pfad, der nicht im Katalog steht, liefert `NotFound` |
-| `/dev/karten`, `/dev/koordinaten`, `/dev/figuren` | Kartendemo, Koordinatensystem-Demo und Figuren-Demo, nur bei `import.meta.env.DEV`; im Build fehlen die Routen samt Modulen |
+| `/dev/karten`, `/dev/koordinaten`, `/dev/figuren`, `/dev/konstruktion` | Karten-, Koordinatensystem-, Figuren- und Konstruktions-Demo, nur bei `import.meta.env.DEV`; im Build fehlen die Routen samt Modulen |
 | `*` | `NotFound` |
 
 `createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })`. Lokal ist `BASE_URL` gleich `/`, in der CI `/<repo>/` (Variable `BASE_PATH` in `vite.config.ts`). Es gibt keine Weiterleitungen alter Routen.
@@ -122,9 +126,20 @@ Aufgaben haben nur ganzzahlige Koeffizienten; Variablen sind `x`, `y`, `a`, `b`.
 - **Aufgaben:** `GeometryTask` ist eine Union über `kind`: `area`, `perimeter`, `reverse` (Rückwärts), `draw-height`, `complete-shape`, `draw-area`. Jede trägt `topic`, `variant`, `key`, `instruction`, `shape` und `steps` (Musterlösung als `GeometrySolutionLine` mit `text`, `latex`, `note?`). `area` und `perimeter` tragen `figure` und `calculation` (`CalculationKey`), `reverse` zusätzlich `unknown`, `substitution` und `equation` (eine `EquationTask` mit `numbers: 'decimal'`, die Zeile für Zeile gelöst wird). Die Zeichenaufgaben tragen Gitterpunkte (`Point`) im Fenster `GEOMETRY_WINDOW` (x 0…12, y 0…10): `draw-height` die Ecken, die Grundseite und den Fußpunkt, `complete-shape` die gegebenen Ecken und die Lösung, `draw-area` die gegebenen Ecken, eine mögliche Lösung und die Fläche. `build…Task` erzeugen Aufgaben mit festen Zahlen (für Beispiele).
 - **Generatoren:** `geometryGenerators`, `GEOMETRY_SUBTOPIC_IDS`, `generateGeometryTask`, `generateGeometrySeries(topic, rng, { kinds? })`. Eine Serie hat 10 Aufgaben mit festen Plätzen je Teilthema (vier bis fünf Fläche, eine Umfang, zwei Rückwärts, zwei bis drei Zeichnen) statt einer Zufallsmischung. `kinds` wandelt Plätze anderer Arten in Flächenaufgaben um; die Übung nutzt seit Einheit 4 die ganze Serie. Zahlen: ganz oder auf ,5; Ergebnisse und Zwischenzahlen höchstens mit zwei Nachkommastellen.
 
-### Vier Register
+## Mathe-Kern für Winkel und Konstruktionen (`src/math/construction`)
 
-Term-, Gleichungs-, Funktions- und Geometrie-Generatoren stehen bewusst in getrennten Tabellen (`generators`/`SUBTOPIC_IDS`, `equationGenerators`/`EQUATION_SUBTOPIC_IDS`, `functionGenerators`/`FUNCTION_SUBTOPIC_IDS`, `geometryGenerators`/`GEOMETRY_SUBTOPIC_IDS`). `src/math/topics.ts` fasst sie zusammen: `ALL_SUBTOPIC_IDS`, `isTermSubtopic`, `isEquationSubtopic`, `isFunctionSubtopic`, `isGeometrySubtopic` und die Typen `TermSubtopicId`, `EquationSubtopicId`, `FunctionSubtopicId`, `GeometrySubtopicId`, `AnySubtopicId`. Alles, was alle Teilthemen betrifft (Katalogtest, Inhalte, gespeicherter Fortschritt), nutzt `ALL_SUBTOPIC_IDS`; `SubtopicPage` wählt über Prüffunktionen die passende Übung.
+Über `src/math/index.ts` re-exportiert. Dateien: `types.ts`, `geometry.ts`, `triangle.ts`, `angleInput.ts`, `angleCalculation.ts`, `checks.ts`, `steps.ts`, `tasks.ts`.
+
+- **Gleitkomma-Kern:** Anders als die Flächen-Geometrie rechnet dieses Modul nicht mit `Rational`, weil Kreisschnitte und Winkel wie 37° irrational sind. Punkte sind `Pt` (cm, y nach oben), Richtungen Grad gegen den Uhrzeigersinn ab der x-Achse. Verglichen wird mit `EPS_LENGTH` (0,01 cm) und `EPS_ANGLE` (0,01°), nur gegen Rundungsfehler: Die Werkzeuge rasten auf 0,5 cm und 1° ein, eine Rasterstufe daneben ist falsch. `Curve` ist `line`, `ray`, `segment`, `circle` oder `arc`; `intersectCurves` liefert 0 bis 2 Schnittpunkte.
+- **Dreiecke** (`triangle.ts`): Bezeichnungen a = BC, b = CA, c = AB, α bei A, β bei B, γ bei C; der Außenwinkel heißt δ. `solveTriangle` → `unique`, `ambiguous` (SsW), `underdetermined` (WWW) oder `impossible`; dazu `triangleFromPoints`, `placeTriangle` und die Dreiecksarten.
+- **Winkelketten:** `normalizeAngleInput` macht aus α–δ (auch `alpha` … `delta`) und `°` Term-Syntax gleicher Länge, sodass der Term-Parser unverändert bleibt und Fehlerpositionen stimmen. `checkAngleCalculation(key, input)` → `correct`, `wrong`, `wrong-form` oder `invalid`; `checkAngleValue` prüft einen gemessenen Winkel und erkennt die andere Skala und den inneren statt des überstumpfen Winkels.
+- **Prüfungen an der Figur** (`checks.ts`): `checkDrawnAngle` (beide Seiten des gegebenen Schenkels sind richtig), `checkConstructedTriangle` (nur die gegebenen Stücke an den Ecken A, B, C; Lage und Drehsinn egal), `checkPerpendicularBisector`, `checkAngleBisector`.
+- **Aufgaben:** `ConstructionTask` ist eine Union über `kind`: `angle-calculation`, `measure-angle`, `draw-angle`, `construct-triangle`, `perpendicular-bisector`, `angle-bisector`. Jede trägt `topic`, `variant`, `key`, `instruction`, `figure` (`ConstructionFigure`: benannte Punkte, Strecken, Gleichheitsstriche, Winkel) und `steps`. Ein `ConstructionStep` hat `text`, `latex?`, `note?` und `actions`: was gezeichnet wird. Daraus entstehen die Schrittliste der Musterlösung, das Widget `construction-steps` und das statische Blatt.
+- **Generatoren:** `constructionGenerators`, `CONSTRUCTION_SUBTOPIC_IDS`, `generateConstructionTask`, `generateConstructionSeries(topic, rng, { kinds? })`; je Teilthema 10 feste Plätze, Blatt `CONSTRUCTION_SHEET` (12 × 10 cm). `build…Task` erzeugen Aufgaben mit festen Zahlen und werfen `RangeError`, wenn die Werte unmöglich sind oder die Figur nicht aufs Blatt passt.
+
+### Fünf Register
+
+Term-, Gleichungs-, Funktions-, Geometrie- und Konstruktions-Generatoren stehen bewusst in getrennten Tabellen (`generators`/`SUBTOPIC_IDS`, `equationGenerators`/`EQUATION_SUBTOPIC_IDS`, `functionGenerators`/`FUNCTION_SUBTOPIC_IDS`, `geometryGenerators`/`GEOMETRY_SUBTOPIC_IDS`, `constructionGenerators`/`CONSTRUCTION_SUBTOPIC_IDS`). `src/math/topics.ts` fasst sie zusammen: `ALL_SUBTOPIC_IDS`, `isTermSubtopic`, `isEquationSubtopic`, `isFunctionSubtopic`, `isGeometrySubtopic`, `isConstructionSubtopic` und die Typen `TermSubtopicId`, `EquationSubtopicId`, `FunctionSubtopicId`, `GeometrySubtopicId`, `ConstructionSubtopicId`, `AnySubtopicId`. Alles, was alle Teilthemen betrifft (Katalogtest, Inhalte, gespeicherter Fortschritt), nutzt `ALL_SUBTOPIC_IDS`; `SubtopicPage` wählt über Prüffunktionen die passende Übung.
 
 ## Koordinatensystem (`src/plane`, `components/plane`)
 
@@ -146,6 +161,20 @@ Maßstäbliche Darstellung der Aufgabenfiguren (`TaskFigure`), gebaut wie das Ko
 - **Komponenten:** `ShapeFigure` (eigenes `<svg role="img">` mit der Beschreibung; `bounds?` für einen festen Rahmen, wenn sich die Figur ändert) und `ShapeDrawing` (SVG-Gruppe mit `variant` `figure` | `attempt` (gestrichelt in `danger`, ohne Füllung), `outline?` (ohne Umriss und Eckennamen, als Overlay über einem Gitter) und `decorative?`). CSS `.shape-*` in `src/index.css`, nur Tokens.
 - **Demo:** `/dev/figuren` (`src/pages/dev/ShapesDemo.tsx`, nur im Dev-Server): alle Figuren in allen Lagen (Höhe innen und außen, halbe Zahlen, Umfang, rückwärts) und zwei Gitter ohne Achsen.
 
+## Konstruktionsbrett (`src/construction`, `components/construction`)
+
+Das Blatt für Messen, Zeichnen und Konstruieren (12 × 10 cm, Karopapier nur zur Orientierung), gebaut wie die anderen Bausteine: reine Logik, dünne SVG-Schicht.
+
+- **Zustand** (`board.ts`): `BoardState` (`objects` in Zeichenreihenfolge, gegebene zuerst, `past` für Rückgängig). Objekte sind `point`, `segment`, `line`, `ray`, `circle` sowie die Marken `angle` und `equal` (keine Kurven, keine Fangpunkte). `createBoard(figure)` übernimmt eine `ConstructionFigure`; `addToBoard` nimmt einen `Draft` an oder lehnt ihn ab; „Alles löschen“ setzt auf die Startfigur zurück und lässt sich rückgängig machen.
+- **Fangpunkte** (`snapPoints`): benannte Punkte, Streckenenden und alle Schnittpunkte; zusammenfallende zählen einmal, der Name gewinnt. Keine Gitterpunkte. Raster (`snap.ts`): Längen und Radien 0,5 cm, Richtungen 1°.
+- **Werkzeuge** (`cursor.ts`): Lineal, Gerade, Zirkel (voller Kreis), Geodreieck, Punkt benennen. `keyStep` (Tastatur) und `aimCursor` (Zeiger) liefern den nächsten `BoardCursor` und gegebenenfalls einen `Draft`; `actions.ts` wendet ihn an und liefert die Ansage (`texts.ts`).
+- **Geodreieck** (`setSquare.ts`): verkleinert (Nullkante 10 cm, Skala 0–180° in zwei Reihen). Anlegen auf einen Fangpunkt, Drehen (rastet auf Linien ein), dann die Markierung setzen: Es entstehen ein Strahl und ein Winkelbogen in einem Schritt. Der Modus `read` zeichnet nichts und dient dem Messen. Unter dem Blatt zeigt eine Lupe die Skala an der Markierung.
+- **`ConstructionBoard`** ist gesteuert (`state`, `onChange`, `tools?`, `pointNames?`, `setSquare?`, `label?`); Werkzeug, Cursor und Ansage sind interner Zustand, deshalb bindet die Übung das Brett mit `key` je Aufgabe. Sind mehrere Namen aus `pointNames` frei, wählt man ihn in der Radiogruppe „Name“.
+- **Bedienung:** Maus und Touch (ziehen oder zweimal tippen; `touch-action: none` auf dem ganzen Blatt), Tastatur (`role="application"`: Pfeile wählen Fangpunkt, Länge, Richtung oder Radius, Enter bestätigt, Escape bricht ab). Jede Änderung wird angesagt; eine versteckte Liste „Auf dem Blatt“ nennt alle Objekte.
+- **`ConstructionSheet`** zeigt eine fertige Konstruktion statisch (Beispiele, Musterlösung); `attempt` legt die Objekte der Lernenden gestrichelt in `danger` darüber.
+- **Winkelbögen und Namen:** `src/shapes/angleMarks.ts` platziert Bögen und Beschriftungen („α = 50°“, „γ = ?“) mit Prüfung auf Überdeckung; `AngleFigure` ist die statische Winkelfigur, `AngleMarkDrawing` zeichnet die Bögen auch in Brett und Widgets. `marks.ts` rückt Punktnamen von Linien und Winkelbögen weg (Kreise sind kein Hindernis).
+- **Demo:** `/dev/konstruktion` (`src/pages/dev/ConstructionDemo.tsx`, nur im Dev-Server).
+
 ## Karten (`src/cards`, `components/cards`)
 
 Erklärungen sind Kartenfolgen (ähnlich brilliant.org): Eine Karte zur Zeit, je Karte Text, höchstens ein interaktives Element und meist eine Zwischenfrage. Alles ist reine Daten, damit Node-Tests jede Folge prüfen können.
@@ -154,7 +183,7 @@ Erklärungen sind Kartenfolgen (ähnlich brilliant.org): Eine Karte zur Zeit, je
 
 - `Deck`: `id` (der `SubtopicId`-Pfad) und `cards`.
 - `Card`: `id` (stabil, Kleinbuchstaben und Bindestriche; der gespeicherte Stand bezieht sich darauf), `title`, `body` (Absätze als Markup), optional `widget` und `question`.
-- `CardWidget` ist eine Union mit dem Diskriminator `kind`: `term-steps`, `area-model`, `balance`, `equation-steps`, `line-sliders`, `slope-triangle`, `line-points`, `value-table`, `two-lines`, `shape-sliders`, `shape-points`, `shear`, `decompose`.
+- `CardWidget` ist eine Union mit dem Diskriminator `kind`: `term-steps`, `area-model`, `balance`, `equation-steps`, `line-sliders`, `slope-triangle`, `line-points`, `value-table`, `two-lines`, `shape-sliders`, `shape-points`, `shear`, `decompose`, `angle-sum`, `protractor`, `tear-corners`, `construction-steps`.
 - `CardQuestion`: `choice` (`prompt`, `options[]` mit `text`, genau eine mit `correct: true`, optional `feedback`; `explanation?`) oder `term` (`prompt`, `term?` groß angezeigt, `answer` als Musterlösung in Eingabesyntax, `form`, `variables?`, `explanation?`). Term-Fragen werden mit `checkAnswer` geprüft (`termQuestionKey` baut den Schlüssel).
 
 ### Zustand und Speicher
@@ -188,6 +217,10 @@ Keine Animationsbibliothek. `animate(el, keyframes, options)` nutzt die Web Anim
 | `shape-points` | ziehbare Ecken im Gitter, Grundseite, Höhe und Fläche folgen live | `shapePoints.ts` | `ShapePointsView` |
 | `shear` | Scherung: obere Ecke waagerecht ziehen, die Fläche bleibt gleich | `shear.ts` | `ShearView` |
 | `decompose` | Zerlegen und Verdoppeln in Schritten (mit Animation) | `decompose.ts` | `DecomposeView` |
+| `angle-sum` | Dreiecksecke C ziehen, Winkel und Summe 180° folgen | `angleSum.ts` | `AngleSumView` |
+| `protractor` | Schenkel unter dem Geodreieck drehen und ablesen | `protractor.ts` | `ProtractorView` |
+| `tear-corners` | Ecken abreißen und an eine Gerade legen (mit Animation) | `tearCorners.ts` | `TearCornersView` |
+| `construction-steps` | Konstruktion Schritt für Schritt (mit Animation) | `constructionSteps.ts` | `ConstructionStepsView` |
 
 **`term-steps`** (`start`, `steps[]` mit `term` und `note?`, `label?`): „Nächster Schritt“/„Von vorn“, „Abspielen“/„Anhalten“ bzw. „Alle zeigen“.
 
@@ -212,6 +245,13 @@ Keine Animationsbibliothek. `animate(el, keyframes, options)` nutzt die Web Anim
 - `shear` (`shape` `parallelogram` | `triangle`, `vertices`): Nur die obere Ecke lässt sich waagerecht ziehen (Parallelogramm D, C folgt; Dreieck C). Die Parallele zu AB ist gestrichelt eingezeichnet, beim Parallelogramm zusätzlich das Rechteck g × h zum Vergleich; Status „Rechteck“ bzw. „rechtwinklig“. Ohne Animation.
 - `decompose` (`shape`, `measures`, `offset?`): feste Maße, drei Schritte mit Animation (Verschieben und Drehen um 180°, `DURATION.move` = 700 ms). Parallelogramm: an der Höhe schneiden, das Dreieck um g verschieben, Rechteck. Dreieck und Trapez: eine Kopie um 180° um die Mitte M von BC drehen, Parallelogramm, Hälfte. Raute: Rechteck e × f, die vier Dreiecke in die Ecken drehen, Hälfte. Die Rechnung steht als Zeilen darunter („Parallelogramm: g·h = …“). Bedienung wie `term-steps`; jedes Bild höchstens 16 cm breit (`decomposeProblems`). Teilstücke werden nicht per Drag & Drop bewegt.
 
+**Winkel-Widgets** (Winkel in ganzen Grad):
+
+- `angle-sum` (`start` mit α und β, `c?`, `target?`, `label?`): AB ist fest, C ist ziehbar und rastet so ein, dass α und β ganze Grad sind; jeder Winkel hat mindestens 10°. Pfeiltasten bewegen C, Pos1 setzt zurück.
+- `protractor` (`start`, `first?` `right` | `left`, `switchable?`, `target?`, `label?`): Das Geodreieck liegt fest auf S; `first` bestimmt, welche Zahlenreihe zählt. Der Schenkel SQ ist drehbar (1° bis 179°).
+- `tear-corners` (`angles` mit α und β, `c?`, `label?`): drei Schritte: abreißen, α und β anlegen, γ um 180° gedreht in die Lücke; jeder Winkel hat mindestens 20°.
+- `construction-steps` (`construction`, `label?`): `triangle` (SSS, SWS, WSW mit `given`), `perpendicular-bisector` (`length`) oder `angle-bisector` (`value`). Die Schritte kommen aus den Buildern des Mathe-Kerns (`task.steps`), also dieselben wie in der Musterlösung. Bei reduzierter Bewegung „Alle zeigen“.
+
 Neue Widget-Arten: [Anleitung](neue-einheit.md#neue-widget-art).
 
 ### Demo
@@ -222,17 +262,20 @@ Neue Widget-Arten: [Anleitung](neue-einheit.md#neue-widget-art).
 
 `subtopicContent[subtopicId]` ist ein `SubtopicContent`: `cards` (die Kartenfolge), `examples` (Titel, `task`, optional `comment`) und `formulaIds`. `subtopicContent` ist mit `satisfies Record<SubtopicId, SubtopicContent>` typisiert; `findContent(id)` gibt für unbekannte Ids `undefined` zurück.
 
-- **Beispiele:** `WorkedExample.task` ist ein `ExampleTask`: eine `Task` (Terme), eine `EquationTask`, eine `FunctionTask` oder eine `GeometryExampleTask` (`area`, `perimeter` oder `reverse`; Zeichenaufgaben sind keine Beispiele). `isFunctionTask`, `isGeometryTask` (`'shape' in task`) und `isEquationTask` unterscheiden; Funktions- und Rückwärts-Aufgaben tragen auch eine `equation`, `isEquationTask` schließt sie deshalb aus. `exampleTask(task)` in `geometryExample.ts` verengt die Ergebnisse der Geometrie-Builder auf `GeometryExampleTask`. Die Beispiele entstehen mit `build*Task` bzw. `buildEquationTask`, die Musterlösung kommt also aus dem Mathe-Kern. `WorkedExampleCard` zeigt Terme mit `SolutionSteps`, Gleichungen mit `EquationSolutionSteps` (Schulnotation: Umformung und Notiz neben der Zeile, letzte Zeile die Lösungsmenge), Funktionsaufgaben mit `FunctionExamplePlane` (statisches Koordinatensystem aus `functionExampleFigure`) und `FunctionSolutionSteps`, Geometrieaufgaben mit `ShapeFigure` und `GeometrySolutionSteps` (bei Rückwärts: Formel, eingesetzte Zeile, dann die Zeilen der Gleichung in Schulnotation mit Dezimalkomma, als Ergebnis `h = 4 cm`).
+- **Beispiele:** `WorkedExample.task` ist ein `ExampleTask`: eine `Task` (Terme), eine `EquationTask`, eine `FunctionTask`, eine `ConstructionTask` (`isConstructionTask`) oder eine `GeometryExampleTask` (`area`, `perimeter` oder `reverse`; Zeichenaufgaben sind keine Beispiele). `isFunctionTask`, `isGeometryTask` (`'shape' in task`) und `isEquationTask` unterscheiden; Funktions- und Rückwärts-Aufgaben tragen auch eine `equation`, `isEquationTask` schließt sie deshalb aus. `exampleTask(task)` in `geometryExample.ts` verengt die Ergebnisse der Geometrie-Builder auf `GeometryExampleTask`. Die Beispiele entstehen mit `build*Task` bzw. `buildEquationTask`, die Musterlösung kommt also aus dem Mathe-Kern. `WorkedExampleCard` zeigt Terme mit `SolutionSteps`, Gleichungen mit `EquationSolutionSteps` (Schulnotation: Umformung und Notiz neben der Zeile, letzte Zeile die Lösungsmenge), Funktionsaufgaben mit `FunctionExamplePlane` (statisches Koordinatensystem aus `functionExampleFigure`) und `FunctionSolutionSteps`, Geometrieaufgaben mit `ShapeFigure` und `GeometrySolutionSteps` (bei Rückwärts: Formel, eingesetzte Zeile, dann die Zeilen der Gleichung in Schulnotation mit Dezimalkomma, als Ergebnis `h = 4 cm`).
 - **Markup:** `$…$` steht für einen Term in Eingabesyntax, auch als Kette mit `=` und `≠`; `markup.ts` setzt ihn über `toLatex`, Malpunkte aus der Quelle bleiben erhalten. Jede Kette in `$…$` wird als **Behauptung** geprüft: nie `$a = 3x$` als Zuordnung schreiben, sondern „$3x$ steht für $a$“; falsche Gleichungen nur mit `≠`.
 - **Gleichungen im Text** (`$eq: …$`): eine Gleichung, eine Gleichung mit Umformung (`$eq: 3x + 2 = x + 8 | - x$`), eine Umformung allein (`$eq: | : 2$`, `$eq: | ⇄$`) oder eine Lösungsmenge (`$eq: L = {3}$`, `{ }`, `ℚ`). Sie werden gelesen und gesetzt, aber nicht als Behauptung geprüft. Gelesen wird mit `readEquation`, `readOperation` und `readSolutionSet`, die Seiten werden mit `termToLatex` gesetzt.
 - **Funktionen im Text** (`$fn: …$`): eine Funktionsgleichung (`$fn: f(x) = 2x - 3$`), ein Funktionswert auch als Kette (`$fn: f(2) = 2·2 - 1 = 3$`), ein Punkt (`$fn: P(2|3)$`) oder ein Wert von m bzw. n (`$fn: m = (9 - 3)/(4 - 1) = 2$`). Gelesen mit `readFunction`, `readFunctionValue` und `readPoint` (`readFunctionSegment` in `markup.ts`); alle Glieder einer Kette müssen gleich sein, ob ein Funktionswert zu einer genannten Funktion passt, wird nicht geprüft. Buchstaben wie m und n gehen nicht (`f(0) = n` bleibt Klartext).
 - **Geometrie im Text** (`$geo: …$`): eine Größenkette mit der Größe links (`A`, `u` oder eine Länge a–h), Gliedern in Buchstaben und Zahlen und optionaler Einheit am Ende (`$geo: A = g · h : 2 = 6 · 4 : 2 = 12 cm²$`; A → cm², sonst cm) oder eine Gleichung in einer Länge, auch mit Umformung (`$geo: 18 = 4,5h | : 4,5$`). Die Größe links wird vor dem Term-Parser gelesen (siehe Rechenkette); gesetzt wird mit Dezimalkomma, Malpunkte bleiben, `:` und `/` werden Bruchstrich. Glieder nur aus Zahlen müssen untereinander gleich sein, Glieder mit Buchstaben werden nur gesetzt (`readGeometrySegment` in `markup.ts`). Schreibfallen: Ein `$A$` oder `$A = g·h:2$` ohne Präfix würde der Term-Parser als `a` bzw. als falsche Identität werten; Dezimalzahlen stehen daher nur in `geo:` (nicht in `$…$`, `eq:` oder Antworten von Term-Fragen, dort würden sie als Bruch gesetzt); falsche Ketten in Auswahl-Optionen schreibt man als Klartext.
+- **Winkel im Text:** Ein `$geo:`-Segment mit α–δ oder `°` ist eine Winkelkette (`$geo: γ = 180° − α − β = 180° − 50° − 60° = 70°$`, auch `$geo: α = γ$`). Glieder ohne Winkelnamen müssen gleich sein; gesetzt wird wie geschrieben, `:` bleibt Doppelpunkt.
+- **Beispiele zu Winkeln und Konstruktionen:** Rechnen und Messen zeigen eine `AngleFigure`, Zeichnen und Konstruieren ein `ConstructionSheet`, jeweils mit `ConstructionSolutionSteps`.
+- **Auswahlfragen** dürfen die Antwort nicht verraten: Werte in den Optionen als gleichartiger Klartext, und ein Widget auf der Karte zeigt die Antwort nicht an (ein Test prüft beides).
 - **Formelsatz** (`formulas.ts`): `formulaSheets` ist eine Tabelle `"bereich/thema" → Gruppen`. Ein Eintrag (`SheetEntry`) ist eine `Formula` (Identität, `lhs` und `rhs`), eine `EquivalenceRule` (`from`, `to`, `condition?`), eine `SolutionSetRule` (`line`, `set`) oder ein `StatementEntry` (`latex`, `condition?`; nur gesetzt und mit KaTeX geprüft, nicht als Aussage nachgerechnet). `findFormula(id)` liefert jeden Eintrag, `allFormulas` nur die Identitäten, `allEntries` alle, `entryLatex` setzt einen Eintrag. `FormulaSheet` zeigt je Thema des Katalogs eine Sektion; Themen ohne Formeln fehlen. Die Geometrie-Gruppen „Flächeninhalt“ und „Umfang“ unter `geometrie/vierecke-und-flaechen` sind `StatementEntry`; ihr LaTeX kommt aus dem Mathe-Kern (`calculationToLatex` mit `formulaFor`), nicht aus Handarbeit.
-- **Tests** (`content.test.ts`): Formel-Ids eindeutig; jede Identität wahr; jede Äquivalenzregel erhält die Lösungen (geprüft mit Zahlen); jede Lösungsmengen-Regel liest die richtige Menge ab; je Teilthema: gültiges Deck (`validateDeck`), beide Fragearten vorhanden, Term-Teilthemen mit Flächenmodell, Gleichungs-Teilthemen mit Waage und `equation-steps`, Funktions-Teilthemen mit einem Koordinatensystem-Widget und Geometrie-Teilthemen mit einem Figuren-Widget (Parallelogramm mit `shear`, die anderen mit `decompose` für die eigene Figur), alle Terme und Gleichungen lesbar und mit KaTeX im strikten Modus setzbar, alle Behauptungen in `$…$` wahr, jedes Beispiel gehört zum Teilthema und seine Musterlösung gilt als richtig. Ein falscher Text lässt die CI scheitern.
+- **Tests** (`content.test.ts`): Formel-Ids eindeutig; jede Identität wahr; jede Äquivalenzregel erhält die Lösungen (geprüft mit Zahlen); jede Lösungsmengen-Regel liest die richtige Menge ab; je Teilthema: gültiges Deck (`validateDeck`), beide Fragearten vorhanden, Term-Teilthemen mit Flächenmodell, Gleichungs-Teilthemen mit Waage und `equation-steps`, Funktions-Teilthemen mit einem Koordinatensystem-Widget, Flächen-Teilthemen mit einem Figuren-Widget (Parallelogramm mit `shear`, die anderen mit `decompose` für die eigene Figur), Winkel-Teilthemen mit ihren Widgets (`ANGLE_WIDGETS`), alle Terme und Gleichungen lesbar und mit KaTeX im strikten Modus setzbar, alle Behauptungen in `$…$` wahr, jedes Beispiel gehört zum Teilthema und seine Musterlösung gilt als richtig. Ein falscher Text lässt die CI scheitern.
 
 ## Übung (`src/practice`)
 
-Es gibt fünf Übungskomponenten mit derselben Serienlogik. `SubtopicPage` wählt `Practice` für Term-Teilthemen, `EquationPractice` für Gleichungs-Teilthemen, `FunctionPractice` für die ersten drei Funktions-Teilthemen, `IntersectionPractice` für den Schnittpunkt und `GeometryPractice` für die Geometrie-Teilthemen (`isTermSubtopic`, `isEquationSubtopic`, `isTaskPracticeSubtopic`, `isIntersectionSubtopic`, `isGeometrySubtopic`) und bindet sie mit `key={id}` an das Teilthema: Ein Wechsel startet eine frische Serie.
+Es gibt sechs Übungskomponenten mit derselben Serienlogik. `SubtopicPage` wählt `Practice` für Term-Teilthemen, `EquationPractice` für Gleichungs-Teilthemen, `FunctionPractice` für die ersten drei Funktions-Teilthemen, `IntersectionPractice` für den Schnittpunkt, `GeometryPractice` für die Flächen-Teilthemen und `ConstructionPractice` für Winkel und Dreiecke (`isTermSubtopic`, `isEquationSubtopic`, `isTaskPracticeSubtopic`, `isIntersectionSubtopic`, `isGeometrySubtopic`, `isConstructionSubtopic`) und bindet sie mit `key={id}` an das Teilthema: Ein Wechsel startet eine frische Serie.
 
 **Gemeinsam:**
 
@@ -295,6 +338,22 @@ Gilt für alle `GEOMETRY_SUBTOPIC_IDS`; die Serie kommt aus `generateGeometrySer
 - **Das Wort „Einheit“:** Der Routentest `does not mention "Einheit"` in `routes.test.tsx` prüft den ersten Blick jeder Seite. Die Radiogruppe der Rechenkette heißt deshalb „Ergebnis in“, der Hinweis „Ob cm oder cm², wählst du darunter.“; als Mathe-Begriff darf das Wort in Rückmeldungen und in der Radiogruppe „Einheit von h“ stehen.
 - **Umbauten für die Wiederverwendung:** `EquationWork` druckt bei `task.numbers === 'decimal'` mit `DECIMAL`, `EquationFeedbackMessage` nimmt `options?: PrintOptions`, `EquationEntry` die Prop `decimalKey`; die älteren Übungen sind unverändert.
 
+### Winkel und Konstruktionen (`ConstructionPractice`, `constructionSession.ts`)
+
+Gilt für alle vier `CONSTRUCTION_SUBTOPIC_IDS`. `ConstructionSession` (`tasks`, `index`, `outcomes`, `feedback`) baut auf `SeriesState` auf; Übergänge `createConstructionSession`, `submitAngleCalculation`, `submitMeasuredAngle`, `submitDrawnAngle`, `submitConstruction`, `revealConstructionSolution`, `nextConstructionTask`. Der Zustand des Bretts liegt in der Komponente, nicht in der Session.
+
+| Aufgabe | Eingabe | Brett |
+|---|---|---|
+| Winkel berechnen | Rechenkette (Tasten aus `angleKeys.ts`) | keins, `AngleFigure` |
+| Winkel messen | Gradzahl | nur Geodreieck, Modus `read` |
+| Winkel zeichnen | letzter gezeichneter Strahl ab S | nur Geodreieck |
+| Dreieck konstruieren | benannte Ecken A, B, C | alle Werkzeuge |
+| Mittelsenkrechte, Winkelhalbierende | zuletzt gezeichnete Strecke, Gerade oder Strahl | nur Zirkel und Gerade |
+
+- **Wertung:** Unlesbares, Formhinweise und Unvollständiges (kein Schenkel, Ecke ohne Namen, Ecken auf einer Geraden, keine Linie) erlauben einen neuen Versuch; eine lesbare falsche Antwort beendet die Aufgabe, „Lösung anzeigen“ zählt falsch.
+- **Rückmeldung** beim Dreieck mit einem Chip je gegebenem Stück und dem gemessenen Wert.
+- **Musterlösung:** `AngleFigure` mit eingetragenem Wert bzw. `ConstructionSheet` mit der eigenen Figur aus `attemptOf(feedback)`, darunter `ConstructionSolutionSteps`.
+
 ### Skill-Pfad und Breadcrumb
 
 - `SkillPath` zeigt eine Serie als Pfad aus Knoten statt als Fortschrittsbalken. Props: `total`, `outcomes`, `current` (fehlt am Ende der Serie), `label`. Zustände: `correct`, `wrong`, `current`, `todo`. Fertige Knoten tragen ✓ oder ✗, jeder Knoten hat einen Text für Screenreader („Aufgabe 3: richtig“), der aktuelle Knoten `aria-current="step"`. Die Liste bekommt `role="list"` ausdrücklich, weil Safari die Listensemantik ohne `list-style` verwirft.
@@ -339,10 +398,12 @@ Genau zwei Themes: `light` und `dark` (`Theme` in `src/theme/theme.ts`). Es gibt
 - **Drei Datenspeicher, je ein Schlüssel:** `lemmio:progress`, `lemmio:cards` und `lemmio:theme`. Neue Schlüssel bekommen das Präfix `lemmio:`.
 - **Der Katalog ist die einzige Quelle der Struktur.** Routen, Navigation, Startseite und Formelsatz leiten sich daraus ab; „Einheit“ erscheint nirgends in der Oberfläche.
 - **Mathe-Kern ohne React.** Neue Logik für Aufgaben und Prüfungen gehört dorthin, nicht in Komponenten. Dasselbe gilt für die Logik der Widgets (`src/cards`).
-- **Vier Register für Aufgaben.** Eine Aufgabenart, deren Antwort kein einzelner Term ist, bekommt ein eigenes Register und eine eigene Übung; sie wird nicht in `generators` gepresst. Bisher: Terme, Gleichungen, Funktionen, Geometrie.
+- **Fünf Register für Aufgaben.** Eine Aufgabenart, deren Antwort kein einzelner Term ist, bekommt ein eigenes Register und eine eigene Übung; sie wird nicht in `generators` gepresst. Bisher: Terme, Gleichungen, Funktionen, Geometrie, Konstruktion.
 - **Dezimalausgabe nur auf Anforderung.** Die Printer geben Zahlen als Brüche aus, außer die Aufgabe verlangt `numbers: 'decimal'` (nur die Geometrie). Die Oberfläche muss die Option dann selbst an die Printer geben (`DECIMAL`).
 - **Figuren sind maßstäblich und fest:** 1 cm ist überall gleich groß (`ShapeFigure`, Gitter, Widgets). Beschriftungen folgen festen Platzierungsregeln statt einer Kollisionsprüfung.
 - **Größen mit Großbuchstaben (`A`, `u`) lassen sich nicht über den Term-Parser lesen** (er faltet Groß- zu Kleinbuchstaben). Sie stehen nur in Rechenketten und im Markup `$geo: …$`, die vor dem Parser gelesen werden.
+- **Zwei Arten Geometrie:** Flächen rechnen exakt mit `Rational` (`math/geometry`), Winkel und Konstruktionen mit Gleitkomma und kleiner Toleranz (`math/construction`).
+- **Koordinatensystem und Konstruktionsbrett sind getrennte Bausteine:** Das eine rastet auf Gitterpunkte, das andere auf Schnittpunkte, 0,5 cm und 1°.
 - **Das Koordinatensystem ist ein gesteuerter Baustein.** Zustand (Punkte, Geraden) liegt beim Aufrufer, die Logik in `src/plane`; Widgets und Übung nutzen denselben Baustein.
 - **Eine Wahrheit für Texte:** Aussagen in Erklärtexten stehen in `$…$` und werden von den Tests bewiesen; Decks und Widgets werden von `validateDeck` geprüft.
 - **Animationen nur im Browser** (SVG, React, Web Animations API), immer mit `prefers-reduced-motion`.
