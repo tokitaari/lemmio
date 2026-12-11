@@ -2,6 +2,34 @@
 
 Alle wichtigen Änderungen an Lemmio. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Ein Release entspricht einer Lerneinheit; die Versionsnummer zählt die Einheiten.
 
+## [0.0.5] – 2026-12-11
+
+Einheit 5: Dreieckskonstruktionen und Winkel.
+
+### Hinzugefügt
+
+- Neues Thema „Winkel und Dreiecke“ (Klasse 7) im Bereich „Geometrie“ mit vier Teilthemen: Winkel messen und zeichnen, Dreiecksarten und Winkelsumme, Dreiecke konstruieren (SSS, SWS, WSW), besondere Konstruktionen (gleichseitiges und rechtwinkliges Dreieck, Mittelsenkrechte, Winkelhalbierende). Winkel in ganzen Grad, Längen ganz oder auf ,5.
+- Neue interaktive Elemente in den Karten: Winkelsumme mit ziehbarer Ecke, Geodreieck mit drehbarem Schenkel und beiden Skalen, Ecken abreißen und an einer Geraden anlegen, Konstruktionen Schritt für Schritt mit Lineal, Zirkel und Geodreieck.
+- Konstruktionsbrett auf Karopapier: Lineal, Gerade, Zirkel, Geodreieck und „Punkt benennen“, mit Fang- und Schnittpunkten, Rückgängig und Bedienung per Maus, Touch oder Tastatur samt Ansagen für Screenreader.
+- Übung mit Serien aus 10 Aufgaben je Teilthema: Winkel als Rechenkette berechnen (`γ = 180° − α − β = 180° − 50° − 60° = 70°`), Winkel mit dem Geodreieck messen und antragen, Dreiecke, Mittelsenkrechten und Winkelhalbierende konstruieren. Geprüft wird die fertige Figur auf dem Raster (1°, 0,5 cm), Lage und Drehsinn sind egal. In der Musterlösung steht ein falscher eigener Versuch beim Zeichnen und Konstruieren gestrichelt neben der Lösung, dazu die Schritte.
+- Formelsatz-Gruppen „Winkel“ und „Konstruktion“.
+- Dokumentation: README, Architekturüberblick und Anleitung für neue Themen auf den Stand von Einheit 5 gebracht.
+
+### Geändert
+
+- Der Klassenfilter auf der Startseite bietet jetzt die Klassen 7 und 8. „Winkel und Dreiecke“ steht vor „Vierecke und Flächen“.
+
+### Behoben
+
+- Auswahlfragen in den Karten verraten die richtige Antwort nicht mehr durch ihre abweichende Darstellung, auch in älteren Themen.
+
+### Technik
+
+- Mathe-Kern `src/math/construction` ohne React-Abhängigkeit als fünftes Register; er rechnet in Gleitkomma mit kleiner Toleranz gegen Rundungsfehler. Winkel-Rechenketten mit α bis δ, Prüfungen für Winkel und Konstruktionen, Generatoren mit Musterlösung.
+- Brett-Logik in `src/construction`, Komponenten `ConstructionBoard`, `ConstructionSheet` und `AngleFigure`. Vier neue Karten-Widgets (`angle-sum`, `protractor`, `tear-corners`, `construction-steps`).
+- Markup `$geo: …$` auch für Winkelketten mit α bis δ und °.
+- Demo-Seite `/dev/konstruktion` nur im Dev-Server und nicht im Build.
+
 ## [0.0.4] – 2026-12-01
 
 Einheit 4: Geometrie – Vierecke und Flächen.
@@ -121,6 +149,7 @@ Erstes Release: Einheit 1, Terme und binomische Formeln.
 
 - App umbenannt von Algebro in Lemmio (Code, Repo, Pages-Pfad, Verzeichnis, Dev-Container).
 
+[0.0.5]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.5
 [0.0.4]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.4
 [0.0.3]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.3
 [0.0.2]: https://github.com/tokitaari/lemmio/releases/tag/release-v0.0.2
